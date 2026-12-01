@@ -126,7 +126,7 @@ r.get('/brand/favicon.svg', (req, res) => {
 
 r.get('/saude', wrap(async (req, res) => {
   await q.get('SELECT 1 AS ok');
-  res.json({ ok: true, db: config.db.driver, time: new Date().toISOString() });
+  res.json({ ok: true, db: config.db.driver, version: (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7) || undefined, time: new Date().toISOString() });
 }));
 
 export default r;
