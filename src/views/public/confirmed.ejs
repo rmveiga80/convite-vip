@@ -1,0 +1,29 @@
+<%- include('../partials/public-head') %>
+
+<section class="card card--top card--center">
+  <div class="checkmark" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="32" cy="32" r="29"/><path d="M20 33 l8 8 l17 -18"/>
+    </svg>
+  </div>
+  <p class="eyebrow eyebrow--gold"><%= campaign.campaign_name %></p>
+  <h1 class="display">Seu convite está confirmado!</h1>
+  <p class="lead"><%= brand.name %> agradece por aceitar nosso convite<% if (guestName) { %>, <%= util.firstName(guestName) %><% } %>.</p>
+  <% if (campaign.reveal_details && (campaign.event_date || campaign.event_location)) { %>
+  <dl class="summary">
+    <% if (campaign.event_date) { %><div><dt>Data</dt><dd><%= util.fmtDateOnly(campaign.event_date) %><% if (campaign.event_time) { %> · <%= campaign.event_time %><% } %></dd></div><% } %>
+    <% if (campaign.event_location) { %><div><dt>Local</dt><dd><%= campaign.event_location %></dd></div><% } %>
+  </dl>
+  <% } else { %>
+  <p class="lead">Em breve, você receberá todas as informações sobre a experiência, incluindo local, data e horário.</p>
+  <% } %>
+  <p class="lead lead--strong">Prepare-se para viver um momento especial com a gente!</p>
+
+  <dl class="summary">
+    <div><dt>Convidado</dt><dd><%= guestName %></dd></div>
+    <% if (campaign.seats > 1) { %><div><dt>Acompanhante</dt><dd><%= companionName || 'a definir' %></dd></div><% } %>
+    <div><dt>Convites</dt><dd><%= String(campaign.seats).padStart(2, '0') %></dd></div>
+  </dl>
+</section>
+
+<%- include('../partials/public-foot') %>

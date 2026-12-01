@@ -1,0 +1,63 @@
+<%- include('../partials/public-head') %>
+
+<section class="card card--top">
+  <p class="eyebrow eyebrow--gold">Código reconhecido</p>
+  <h1 class="display display--sm">
+    <% if (firstName) { %>Que alegria, <%= firstName %>.<% } else { %>Que alegria ter você.<% } %>
+  </h1>
+  <p class="lead">
+    <% if (campaign.seats > 1) { %>Você e um acompanhante serão nossos convidados.<% } else { %>Você será nosso convidado.<% } %>
+    Confirme seus dados para garantirmos a sua experiência.
+  </p>
+
+  <div class="seal" aria-label="<%= campaign.seats %> convites">
+    <span class="seal__n"><%= String(campaign.seats).padStart(2, '0') %></span>
+    <span class="seal__t"><%= campaign.seats === 1 ? 'convite' : 'convites' %></span>
+  </div>
+
+  <% if (Object.keys(errors).length) { %>
+  <div class="alert" role="alert"><strong>Revise os campos destacados.</strong></div>
+  <% } %>
+
+  <form method="post" action="/confirmar" class="form" novalidate>
+    <input type="hidden" name="token" value="<%= token %>">
+    <div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+
+    <label class="field <%= errors.full_name ? 'field--error' : '' %>">
+      <span class="field__label">Seu nome completo</span>
+      <input class="field__input" type="text" name="full_name" value="<%= values.full_name || '' %>" autocomplete="name" required>
+      <% if (errors.full_name) { %><span class="field__error"><%= errors.full_name %></span><% } %>
+    </label>
+
+    <label class="field <%= errors.email ? 'field--error' : '' %>">
+      <span class="field__label">E-mail</span>
+      <input class="field__input" type="email" name="email" value="<%= values.email || '' %>" autocomplete="email" inputmode="email" required>
+      <% if (errors.email) { %><span class="field__error"><%= errors.email %></span><% } %>
+    </label>
+
+    <label class="field <%= errors.phone ? 'field--error' : '' %>">
+      <span class="field__label">Telefone / WhatsApp</span>
+      <input class="field__input" type="tel" name="phone" value="<%= values.phone || '' %>" autocomplete="tel" inputmode="tel" placeholder="(21) 99999-9999" required>
+      <% if (errors.phone) { %><span class="field__error"><%= errors.phone %></span><% } %>
+    </label>
+
+    <% if (campaign.seats > 1) { %>
+    <label class="field <%= errors.companion_name ? 'field--error' : '' %>">
+      <span class="field__label">Nome completo do acompanhante <em>(opcional por enquanto)</em></span>
+      <input class="field__input" type="text" name="companion_name" value="<%= values.companion_name || '' %>" autocomplete="off">
+      <span class="field__hint">Se ainda não decidiu, pode deixar em branco. Entraremos em contato.</span>
+      <% if (errors.companion_name) { %><span class="field__error"><%= errors.companion_name %></span><% } %>
+    </label>
+    <% } %>
+
+    <label class="check <%= errors.consent ? 'field--error' : '' %>">
+      <input type="checkbox" name="consent" value="1" <%= values.consent ? 'checked' : '' %> required>
+      <span>Li e aceito a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a> e autorizo <%= brand.name %> a tratar meus dados para organizar esta experiência e entrar em contato sobre ela, conforme a LGPD.</span>
+    </label>
+    <% if (errors.consent) { %><span class="field__error"><%= errors.consent %></span><% } %>
+
+    <button class="btn" type="submit">Confirmar meu convite</button>
+  </form>
+</section>
+
+<%- include('../partials/public-foot') %>

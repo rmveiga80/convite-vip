@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+data/
+backups/
+dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+convites-lote-*/
+.vercel

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Entrar · <%= brand.product_name %></title>
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/css/admin.css">
+<style><%- brand.css %></style>
+</head>
+<body class="admin admin--login">
+<main class="login">
+  <img class="login__logo" src="<%= brand.logo %>" alt="<%= brand.name %>" height="42">
+  <h1><%= brand.product_name %></h1>
+  <p class="login__sub">Acesso restrito à equipe autorizada de <%= brand.name %></p>
+  <% if (error) { %><div class="flash flash--erro"><%= error %></div><% } %>
+  <form method="post" action="/admin/login" class="form">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label>E-mail<input type="email" name="email" autocomplete="username" required autofocus></label>
+    <label>Senha<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Entrar</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<%- include('../partials/public-head') %>
+<%- include('../partials/hero') %>
+
+<section class="card">
+  <p class="lead"><%= campaign.message || brand.text(brand.default_message) %></p>
+  <p class="muted">Local, data e horário serão divulgados em breve. Sua experiência já está garantida.</p>
+
+  <% if (error) { %>
+  <div class="alert" role="alert">
+    <strong><%= error.heading %></strong>
+    <span><%= error.text %></span>
+  </div>
+  <% } %>
+
+  <form method="post" action="<%= campaign.slug ? `/c/${campaign.slug}/resgatar` : '/resgatar' %>" class="form" autocomplete="off" novalidate>
+    <label class="field">
+      <span class="field__label">Seu código exclusivo</span>
+      <input class="field__input field__input--code" type="text" name="codigo" value="<%= code %>" inputmode="latin" autocapitalize="characters" spellcheck="false" placeholder="HC-XXXX-XXXX" maxlength="14" required autofocus>
+      <span class="field__hint">Está no seu convite, logo abaixo do seu nome.</span>
+    </label>
+    <div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+    <button class="btn" type="submit">Resgatar meu convite</button>
+  </form>
+</section>
+
+<%- include('../partials/public-foot') %>

@@ -1,0 +1,32 @@
+{
+  "name": "convite-vip",
+  "version": "1.0.0",
+  "description": "Plataforma white-label de convites VIP: códigos únicos por campanha, resgate com cadastro e consentimento LGPD, painel administrativo e arte do convite com QR Code. Node.js + PostgreSQL (Supabase) + Vercel.",
+  "private": false,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed.js",
+    "create-admin": "node scripts/create-admin.js",
+    "invite": "node scripts/gen-invite.js",
+    "backup": "node scripts/backup.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "build": "echo build"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
+  },
+  "main": "src/server.js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rmveiga80/convite-vip.git"
+  }
+}

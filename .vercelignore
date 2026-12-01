@@ -1,0 +1,10 @@
+node_modules
+data
+backups
+dist
+docs/exemplos
+tests
+.env
+.env.*
+!.env.example
+convites-lote-*

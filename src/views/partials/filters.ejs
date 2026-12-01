@@ -1,0 +1,30 @@
+<form method="get" class="filters" action="<%= action %>">
+  <label>Campanha
+    <select name="campanha" data-autosubmit>
+      <option value="">Todas</option>
+      <% for (const c of campaigns) { %><option value="<%= c.id %>" <%= String(filters.campaign_id) === String(c.id) ? 'selected' : '' %>><%= c.name %></option><% } %>
+    </select>
+  </label>
+  <% if (typeof batches !== 'undefined') { %>
+  <label>Lote
+    <select name="lote">
+      <option value="">Todos</option>
+      <% for (const b of batches) { %><option value="<%= b.id %>" <%= String(filters.batch_id) === String(b.id) ? 'selected' : '' %>><%= b.name %></option><% } %>
+    </select>
+  </label>
+  <% } %>
+  <% if (showStatus) { %>
+  <label>Status
+    <select name="status">
+      <option value="">Todos</option>
+      <% for (const [k, v] of Object.entries(STATUS_LABEL)) { %><option value="<%= k %>" <%= filters.status === k ? 'selected' : '' %>><%= v %></option><% } %>
+    </select>
+  </label>
+  <% } %>
+  <label>Empresa<input type="text" name="empresa" value="<%= filters.company %>"></label>
+  <label>Responsável<input type="text" name="responsavel" value="<%= filters.sales_rep %>"></label>
+  <label>De<input type="date" name="de" value="<%= filters.from %>"></label>
+  <label>Até<input type="date" name="ate" value="<%= filters.to %>"></label>
+  <% if (showSearch) { %><label class="filters__q">Buscar (nome, empresa, código)<input type="search" name="q" value="<%= filters.q %>" placeholder="Nome, empresa ou código"></label><% } %>
+  <div class="filters__actions"><button class="btn btn--sm" type="submit">Filtrar</button> <a class="btn btn--sm btn--ghost" href="<%= action %>">Limpar</a></div>
+</form>

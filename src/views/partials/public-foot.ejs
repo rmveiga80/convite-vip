@@ -1,0 +1,9 @@
+  <footer class="foot">
+    <p><%= brand.name %><% if (campaign && (campaign.name || campaign.campaign_name)) { %> · <%= campaign.name || campaign.campaign_name %><% } %></p>
+    <% if (brand.footer_text) { %><p><%= brand.footer_text %></p><% } %>
+    <p><a href="/privacidade">Política de privacidade</a></p>
+  </footer>
+</main>
+<script src="/js/app.js" defer></script>
+</body>
+</html>

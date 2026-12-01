@@ -1,0 +1,49 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1>Marca</h1>
+  <div class="pagehead__actions"><a class="btn btn--sm btn--ghost" href="/" target="_blank" rel="noopener">Ver landing page</a></div>
+</div>
+<p class="muted">Tudo o que o convidado vê (nome, logotipo, cores, textos padrão) e os dados legais da política de privacidade. As campanhas podem sobrescrever os textos.</p>
+
+<form method="post" action="/admin/marca" class="form form--grid panel" id="brand-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2 class="span-2">Identidade</h2>
+  <label>Nome da marca <input name="name" value="<%= b.name %>" required maxlength="60"><% if (errors.name) { %><em class="err"><%= errors.name %></em><% } %></label>
+  <label>Nome do produto / painel <input name="product_name" value="<%= b.product_name %>" maxlength="60"></label>
+  <label class="span-2">Razão social (política de privacidade) <input name="legal_name" value="<%= b.legal_name %>" maxlength="160"></label>
+  <label class="span-2">Canal do encarregado de dados (LGPD) <input name="dpo_contact" value="<%= b.dpo_contact %>" placeholder="privacidade@suaempresa.com.br" maxlength="200"></label>
+  <label class="span-2">Texto do rodapé (opcional) <input name="footer_text" value="<%= b.footer_text %>" maxlength="300"></label>
+
+  <h2 class="span-2">Logotipo</h2>
+  <div class="span-2 logo-box">
+    <div class="logo-preview"><img id="logo-preview" src="<%= b.logo %>" alt="Logotipo atual" height="48"></div>
+    <label>Enviar novo logotipo (PNG, SVG, JPEG ou WebP, até 400 KB; use a versão para fundo escuro)
+      <input type="file" id="logo-file" accept="image/png,image/svg+xml,image/jpeg,image/webp">
+    </label>
+    <input type="hidden" name="logo" id="logo-data" value="">
+    <label class="inline"><input type="checkbox" name="remove_logo" value="1"> Remover o logotipo e voltar ao nome em texto</label>
+    <% if (errors.logo) { %><em class="err"><%= errors.logo %></em><% } %>
+  </div>
+
+  <h2 class="span-2">Cores</h2>
+  <% const cores = [['color_bg','Fundo escuro'],['color_primary','Cor principal'],['color_primary_light','Cor principal (clara)'],['color_accent','Destaque (botões, filetes)'],['color_accent_light','Destaque (claro)'],['color_text','Texto sobre escuro']]; %>
+  <% for (const [k, label] of cores) { %>
+  <label class="color-field"><%= label %>
+    <span class="color-row"><input type="color" value="<%= b[k] %>" data-sync="<%= k %>"><input name="<%= k %>" value="<%= b[k] %>" pattern="#[0-9A-Fa-f]{6}" maxlength="7" data-hex="<%= k %>"></span>
+    <% if (errors[k]) { %><em class="err"><%= errors[k] %></em><% } %>
+  </label>
+  <% } %>
+  <div class="span-2 palette-preview" id="palette-preview">
+    <span class="sw" data-k="color_bg"></span><span class="sw" data-k="color_primary"></span><span class="sw" data-k="color_primary_light"></span><span class="sw" data-k="color_accent"></span><span class="sw" data-k="color_accent_light"></span><span class="sw" data-k="color_text"></span>
+    <small>Garanta contraste suficiente entre o texto e os fundos (mínimo 4,5:1).</small>
+  </div>
+
+  <h2 class="span-2">Textos padrão (usados quando a campanha não define os seus)</h2>
+  <label class="span-2">Título <input name="default_headline" value="<%= b.default_headline %>" maxlength="160"></label>
+  <label class="span-2">Mensagem principal <textarea name="default_message" rows="3" maxlength="600"><%= b.default_message %></textarea><small>Use <code>{marca}</code> para inserir o nome da marca.</small></label>
+  <label class="span-2">Frase do presente (ao lado do selo de convites) <input name="default_gift_text" value="<%= b.default_gift_text %>" maxlength="300"></label>
+  <label>Kit Adobe Fonts (opcional) <input name="font_kit" value="<%= b.font_kit %>" placeholder="ex.: abc1def" maxlength="20"><small>Identificador do kit em use.typekit.net; vazio = fontes auto-hospedadas.</small><% if (errors.font_kit) { %><em class="err"><%= errors.font_kit %></em><% } %></label>
+
+  <div class="span-2"><button class="btn" type="submit">Salvar marca</button></div>
+</form>
+<%- include('../partials/admin-foot') %>

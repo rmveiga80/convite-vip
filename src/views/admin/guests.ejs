@@ -1,0 +1,24 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1>Convidados confirmados <small class="muted"><%= rows.length %></small></h1>
+  <a class="btn btn--sm btn--ghost" href="/admin/exportar.csv?tipo=convidados&<%= new URLSearchParams(query).toString() %>">Exportar CSV</a>
+</div>
+<%- include('../partials/filters', { action: '/admin/convidados', showStatus: false, showSearch: true }) %>
+<table class="table">
+  <thead><tr><th>Convidado</th><th>Acompanhante</th><th>Contato</th><th>Empresa / Responsável</th><th>Campanha</th><th>Confirmado em</th><th></th></tr></thead>
+  <tbody>
+  <% for (const g of rows) { %>
+  <tr>
+    <td><a href="/admin/convites/<%= g.code_id %>"><strong><%= g.full_name %></strong></a><% if (g.recipient_name && g.recipient_name !== g.full_name) { %><br><small class="muted">convite de <%= g.recipient_name %></small><% } %></td>
+    <td><%= g.companions || '—' %></td>
+    <td><small><%= g.email %><br><%= formatPhone(g.phone) %></small></td>
+    <td><%= g.company || '' %><% if (g.sales_rep) { %><br><small class="muted"><%= g.sales_rep %></small><% } %></td>
+    <td><small><%= g.campaign_name %></small></td>
+    <td><small><%= util.fmtDate(g.created_at) %></small></td>
+    <td class="actions"><% if (user.role === 'admin' && g.email !== 'eliminado@lgpd.invalid') { %><form method="post" action="/admin/convidados/<%= g.id %>/anonimizar" class="inline-form" data-confirm="Eliminar os dados pessoais deste convidado (LGPD)? A ação é irreversível."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link link--danger" type="submit">Eliminar dados</button></form><% } %></td>
+  </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted">Nenhum convidado confirmado no filtro.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('../partials/admin-foot') %>

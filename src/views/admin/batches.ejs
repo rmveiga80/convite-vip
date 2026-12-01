@@ -1,0 +1,12 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Lotes</h1><% if (user.role !== 'leitura') { %><a class="btn btn--sm" href="/admin/lotes/novo">Gerar lote</a><% } %></div>
+<table class="table">
+  <thead><tr><th>Lote</th><th>Campanha</th><th class="num">Códigos</th><th class="num">Enviados</th><th class="num">Resgatados</th><th>Criado por</th><th>Em</th></tr></thead>
+  <tbody>
+  <% for (const b of rows) { %>
+  <tr><td><a href="/admin/lotes/<%= b.id %>"><strong><%= b.name %></strong></a><% if (b.description) { %><br><small class="muted"><%= b.description %></small><% } %></td><td><%= b.campaign_name %></td><td class="num"><%= b.quantity %></td><td class="num"><%= b.n_sent %></td><td class="num"><%= b.n_redeemed %></td><td><%= b.created_by_name || '' %></td><td><%= util.fmtDate(b.created_at) %></td></tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted">Nenhum lote ainda.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('../partials/admin-foot') %>

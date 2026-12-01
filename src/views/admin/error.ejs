@@ -1,0 +1,8 @@
+<% if (typeof user !== 'undefined' && user) { %><%- include('../partials/admin-head') %>
+<div class="pagehead"><h1><%= title %></h1></div>
+<div class="panel"><p><%= message %></p><a class="btn btn--sm btn--ghost" href="/admin">Voltar ao painel</a></div>
+<%- include('../partials/admin-foot') %>
+<% } else { %>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><%= title %></title><link rel="stylesheet" href="/css/admin.css"></head>
+<body class="admin admin--login"><main class="login"><h1><%= title %></h1><p><%= message %></p><a class="btn" href="/admin/login">Entrar</a></main></body></html>
+<% } %>

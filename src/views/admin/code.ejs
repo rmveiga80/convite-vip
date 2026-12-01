@@ -1,0 +1,76 @@
+<%- include('../partials/admin-head') %>
+<% const ro = user.role === 'leitura'; const active = c.status === 'disponivel' || c.status === 'enviado'; %>
+<div class="pagehead">
+  <h1>Convite <code class="code code--lg"><%= code || c.code_hint %></code> <span class="tag tag--<%= c.status %>"><%= STATUS_LABEL[c.status] %></span></h1>
+  <div class="pagehead__actions">
+    <% if (!ro) { %>
+    <a class="btn btn--sm" href="/admin/convites/<%= c.id %>/arte" target="_blank" rel="noopener">Ver arte</a>
+    <% if (chromeAvailable) { %><a class="btn btn--sm btn--ghost" href="/admin/convites/<%= c.id %>/arte.png?baixar=1">Baixar PNG</a><% } %>
+    <% } %>
+    <a class="btn btn--sm btn--ghost" href="/admin/lotes/<%= c.batch_id %>">Lote</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Dados do destinatário</h2>
+    <form method="post" action="/admin/convites/<%= c.id %>" class="form form--grid">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="span-2">Destinatário <input name="recipient_name" value="<%= c.recipient_name || '' %>" <%= ro ? 'disabled' : '' %>></label>
+      <label>Empresa <input name="company" value="<%= c.company || '' %>" <%= ro ? 'disabled' : '' %>></label>
+      <label>Responsável comercial <input name="sales_rep" value="<%= c.sales_rep || '' %>" <%= ro ? 'disabled' : '' %>></label>
+      <label>Data de envio <input type="datetime-local" name="sent_at" value="<%= c.sent_at ? c.sent_at.replace(' ', 'T').slice(0,16) : '' %>" <%= ro || !active ? 'disabled' : '' %>></label>
+      <label>Convites por código <input type="number" name="seats" min="1" max="20" value="<%= c.seats %>" <%= ro || c.status === 'resgatado' ? 'disabled' : '' %>></label>
+      <label class="span-2">Observações internas <textarea name="notes" rows="3" <%= ro ? 'disabled' : '' %>><%= c.notes || '' %></textarea></label>
+      <% if (!ro) { %><div class="span-2"><button class="btn btn--sm" type="submit">Salvar</button></div><% } %>
+    </form>
+    <dl class="meta">
+      <div><dt>Campanha</dt><dd><a href="/admin/campanhas/<%= c.campaign_id %>"><%= c.campaign_name %></a></dd></div>
+      <div><dt>Gerado em</dt><dd><%= util.fmtDate(c.created_at) %></dd></div>
+      <% if (c.redeemed_at) { %><div><dt>Resgatado em</dt><dd><%= util.fmtDate(c.redeemed_at) %></dd></div><% } %>
+      <% if (c.cancelled_at) { %><div><dt><%= c.status === 'reemitido' ? 'Reemitido em' : 'Cancelado em' %></dt><dd><%= util.fmtDate(c.cancelled_at) %><% if (c.cancel_reason) { %> — <%= c.cancel_reason %><% } %></dd></div><% } %>
+      <% if (replaced) { %><div><dt>Substituído por</dt><dd><a href="/admin/convites/<%= replaced.id %>"><%= replaced.code_hint %></a></dd></div><% } %>
+      <% if (replaces) { %><div><dt>Substitui</dt><dd><a href="/admin/convites/<%= replaces.id %>"><%= replaces.code_hint %></a></dd></div><% } %>
+      <div><dt>Link de resgate</dt><dd><% if (code) { %><code class="small"><%= siteBaseUrl %>/?codigo=<%= code %></code><% } else { %><span class="muted">oculto para o perfil leitura</span><% } %></dd></div>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Convidado</h2>
+    <% if (guest) { %>
+    <dl class="meta">
+      <div><dt>Nome</dt><dd><%= guest.full_name %></dd></div>
+      <div><dt>E-mail</dt><dd><a href="mailto:<%= guest.email %>"><%= guest.email %></a></dd></div>
+      <div><dt>Telefone</dt><dd><a href="https://wa.me/<%= guest.phone.length <= 11 ? '55' + guest.phone : guest.phone %>" target="_blank" rel="noopener"><%= formatPhone(guest.phone) %></a></dd></div>
+      <% for (const co of companions) { %><div><dt>Acompanhante</dt><dd><%= co.full_name %></dd></div><% } %>
+      <% if (!companions.length && c.seats > 1) { %><div><dt>Acompanhante</dt><dd class="muted">não informado</dd></div><% } %>
+      <div><dt>Aceite LGPD</dt><dd><%= util.fmtDate(guest.consent_at) %> · versão <%= guest.consent_version %><% if (guest.consent_ip) { %> · IP <%= guest.consent_ip %><% } %></dd></div>
+    </dl>
+    <% } else { %><p class="muted">Ainda não resgatado.</p><% } %>
+
+    <% if (!ro && active) { %>
+    <h2>Operações</h2>
+    <div class="ops">
+      <form method="post" action="/admin/convites/<%= c.id %>/reemitir" class="form" data-confirm="Reemitir gera um NOVO código e inativa este. Continuar?">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Motivo da reemissão <input name="reason" placeholder="Ex.: convidado perdeu o código"></label>
+        <button class="btn btn--sm btn--ghost" type="submit">Reemitir código</button>
+      </form>
+      <form method="post" action="/admin/convites/<%= c.id %>/cancelar" class="form" data-confirm="Cancelar este convite? O código deixará de funcionar.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Motivo do cancelamento <input name="reason"></label>
+        <button class="btn btn--sm btn--danger" type="submit">Cancelar convite</button>
+      </form>
+    </div>
+    <% } %>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Histórico</h2>
+  <table class="table table--compact">
+    <thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhes</th></tr></thead>
+    <tbody><% for (const h of history) { %><tr><td><%= util.fmtDate(h.created_at) %></td><td><%= h.actor_label || h.actor_type %></td><td><%= h.action %></td><td><small><%= h.details || '' %></small></td></tr><% } %></tbody>
+  </table>
+</section>
+<%- include('../partials/admin-foot') %>

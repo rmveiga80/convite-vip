@@ -1,0 +1,10 @@
+<%- include('../partials/public-head') %>
+
+<section class="card card--top card--center">
+  <p class="eyebrow eyebrow--gold"><%= kind === 'erro' ? 'Atenção' : 'Aviso' %></p>
+  <h1 class="display display--sm"><%= heading %></h1>
+  <p class="lead"><%= text %></p>
+  <a class="btn btn--ghost" href="/">Voltar ao início</a>
+</section>
+
+<%- include('../partials/public-foot') %>

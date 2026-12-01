@@ -1,0 +1,31 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1><%= b.name %></h1>
+  <div class="pagehead__actions">
+    <% if (user.role !== 'leitura') { %><a class="btn btn--sm" href="/admin/lotes/<%= b.id %>/codigos.csv">Baixar códigos (CSV)</a><% } %>
+    <a class="btn btn--sm btn--ghost" href="/admin/convites?lote=<%= b.id %>">Ver na lista de convites</a>
+  </div>
+</div>
+<p class="muted">Campanha: <a href="/admin/campanhas/<%= b.campaign_id %>"><%= b.campaign_name %></a> · <%= b.quantity %> código(s) · criado em <%= util.fmtDate(b.created_at) %><% if (b.description) { %> · <%= b.description %><% } %></p>
+<% if (novo) { %><div class="flash flash--ok">Lote gerado. Os códigos abaixo estão prontos para envio individual pelo WhatsApp; use "Arte" para gerar o convite personalizado de cada um.</div><% } %>
+<table class="table">
+  <thead><tr><th>Código</th><th>Destinatário</th><th>Empresa</th><th>Responsável</th><th>Status</th><th>Ações</th></tr></thead>
+  <tbody>
+  <% for (const x of rows) { %>
+  <tr>
+    <td><code class="code"><%= x.code || x.code_hint %></code></td>
+    <td><a href="/admin/convites/<%= x.id %>"><%= x.recipient_name || '—' %></a></td>
+    <td><%= x.company || '' %></td><td><%= x.sales_rep || '' %></td>
+    <td><span class="tag tag--<%= x.status %>"><%= STATUS_LABEL[x.status] %></span></td>
+    <td class="actions">
+      <% if (user.role !== 'leitura') { %>
+      <a href="/admin/convites/<%= x.id %>/arte" target="_blank" rel="noopener">Arte</a>
+      <% if (chromeAvailable) { %><a href="/admin/convites/<%= x.id %>/arte.png?baixar=1">PNG</a><% } %>
+      <% if (x.status === 'disponivel') { %><form method="post" action="/admin/convites/<%= x.id %>/enviado" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="/admin/lotes/<%= b.id %>"><button class="link" type="submit">Marcar enviado</button></form><% } %>
+      <% } %>
+    </td>
+  </tr>
+  <% } %>
+  </tbody>
+</table>
+<%- include('../partials/admin-foot') %>

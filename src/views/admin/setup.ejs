@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Configuração inicial · <%= brand.product_name %></title>
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/css/admin.css">
+<style><%- brand.css %></style>
+</head>
+<body class="admin admin--login">
+<main class="login">
+  <img class="login__logo" src="<%= brand.logo %>" alt="<%= brand.name %>" height="42">
+  <h1>Configuração inicial</h1>
+  <% if (done) { %>
+    <p class="login__sub">Administrador criado. Esta página foi desativada. Depois de entrar, configure a marca em Marca.</p>
+    <a class="btn" href="/admin/login">Entrar no painel</a>
+  <% } else { %>
+    <p class="login__sub">Crie o primeiro usuário administrador. Esta página só funciona enquanto não há usuários e exige o token de configuração definido no ambiente (SETUP_TOKEN).</p>
+    <% if (error) { %><div class="flash flash--erro"><%= error %></div><% } %>
+    <form method="post" action="/admin/setup" class="form">
+      <label>Token de configuração<input type="password" name="token" autocomplete="off" required></label>
+      <label>Nome<input type="text" name="name" required></label>
+      <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+      <label>Senha<input type="password" name="password" autocomplete="new-password" minlength="10" required></label>
+      <button class="btn" type="submit">Criar administrador</button>
+    </form>
+  <% } %>
+</main>
+</body>
+</html>

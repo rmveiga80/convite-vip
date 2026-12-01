@@ -1,0 +1,39 @@
+<%- include('../partials/public-head') %>
+
+<section class="card card--top prose">
+  <p class="eyebrow eyebrow--gold">Versão <%= version %></p>
+  <h1 class="display display--sm">Política de privacidade</h1>
+
+  <h2>Quem trata os seus dados</h2>
+  <p><%= brand.legal_name %> é a controladora dos dados pessoais informados nesta página, nos termos da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD).</p>
+
+  <h2>Quais dados coletamos</h2>
+  <p>Nome completo, e-mail e telefone do convidado principal; nome completo do acompanhante; o código do convite utilizado; data, hora, endereço IP e navegador no momento do aceite desta política.</p>
+
+  <h2>Para que usamos</h2>
+  <ul>
+    <li>Confirmar e organizar a sua participação na experiência para a qual você foi convidado.</li>
+    <li>Enviar as informações da experiência (local, data, horário e orientações) por e-mail ou WhatsApp.</li>
+    <li>Controlar o uso único de cada convite e prevenir fraudes.</li>
+    <li>Manter o relacionamento de <%= brand.name %> com seus clientes e parceiros.</li>
+  </ul>
+
+  <h2>Base legal</h2>
+  <p>Consentimento (art. 7º, I) manifestado ao marcar a caixa de aceite, e execução de procedimentos preliminares relacionados ao relacionamento comercial (art. 7º, V), além do legítimo interesse na prevenção a fraudes (art. 7º, IX).</p>
+
+  <h2>Com quem compartilhamos</h2>
+  <p>Os dados são acessados apenas pela equipe autorizada de <%= brand.name %> e pelos fornecedores estritamente necessários à realização da experiência (por exemplo, o local que receberá a lista de convidados), sob dever de confidencialidade. Não vendemos nem cedemos dados a terceiros para fins de marketing.</p>
+
+  <h2>Por quanto tempo guardamos</h2>
+  <p>Até a conclusão da experiência e das obrigações relacionadas, acrescido do período necessário para fins legais. Após isso, os dados são anonimizados ou excluídos.</p>
+
+  <h2>Seus direitos</h2>
+  <p>Você pode solicitar a qualquer momento a confirmação do tratamento, o acesso, a correção, a anonimização, a portabilidade ou a eliminação dos seus dados, e revogar o consentimento. Basta entrar em contato com o responsável que lhe enviou o convite<% if (brand.dpo_contact) { %> ou com o encarregado de dados: <%= brand.dpo_contact %><% } else { %> ou com o encarregado de dados pelos canais oficiais de <%= brand.name %><% } %>.</p>
+
+  <h2>Segurança</h2>
+  <p>Os códigos de convite são armazenados de forma protegida (hash e cifragem), o acesso administrativo é autenticado e registrado, e a comunicação com esta página é cifrada (HTTPS).</p>
+
+  <a class="btn btn--ghost" href="/">Voltar</a>
+</section>
+
+<%- include('../partials/public-foot') %>

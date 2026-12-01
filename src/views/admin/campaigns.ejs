@@ -1,0 +1,22 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1>Campanhas</h1>
+  <% if (user.role !== 'leitura') { %><a class="btn btn--sm" href="/admin/campanhas/nova">Nova campanha</a><% } %>
+</div>
+<table class="table">
+  <thead><tr><th>Campanha</th><th>Status</th><th>Convites/código</th><th class="num">Códigos</th><th class="num">Resgatados</th><th>Prazo de resgate</th><th>Landing</th></tr></thead>
+  <tbody>
+  <% for (const c of rows) { %>
+  <tr>
+    <td><a href="/admin/campanhas/<%= c.id %>"><strong><%= c.name %></strong></a><% if (c.is_default) { %> <span class="tag tag--gold">padrão</span><% } %><br><small class="muted"><%= c.slug %></small></td>
+    <td><span class="tag tag--<%= c.status %>"><%= CAMPAIGN_STATUS_LABEL[c.status] %></span></td>
+    <td><%= c.seats_per_code %></td>
+    <td class="num"><%= c.n_codes %></td>
+    <td class="num"><%= c.n_redeemed %></td>
+    <td><%= c.redeem_deadline ? util.fmtDate(c.redeem_deadline) : '—' %></td>
+    <td><a href="/c/<%= c.slug %>" target="_blank" rel="noopener">/c/<%= c.slug %></a></td>
+  </tr>
+  <% } %>
+  </tbody>
+</table>
+<%- include('../partials/admin-foot') %>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Convite · <%= brand.name %> | <%= campaign.name %></title>
+<% if (fontKit) { %><link rel="stylesheet" href="https://use.typekit.net/<%= fontKit %>.css"><% } %>
+<style>
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:500;src:url(<%= assetBase %>/fonts/CormorantGaramond-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:600;src:url(<%= assetBase %>/fonts/CormorantGaramond-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Cormorant Garamond';font-style:italic;font-weight:500;src:url(<%= assetBase %>/fonts/CormorantGaramond-500-italic.woff2) format('woff2')}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;src:url(<%= assetBase %>/fonts/Manrope-400-normal.woff2) format('woff2')}
+:root{--noite:<%= brand.color_bg %>;--mata:<%= brand.color_primary %>;--mata-2:<%= brand.color_primary_light %>;--ouro:<%= brand.color_accent %>;--ouro-claro:<%= brand.color_accent_light %>;--areia:<%= brand.color_text %>}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1350px;overflow:hidden;background:var(--noite)}
+body{font-family:'acumin-pro','Manrope',system-ui,sans-serif;color:var(--areia);-webkit-font-smoothing:antialiased}
+.inv{position:relative;width:1080px;height:1350px;overflow:hidden;
+  background:radial-gradient(130% 70% at 50% -5%,var(--mata-2) 0%,var(--mata) 40%,var(--noite) 100%)}
+<% if (campaign.cover_image) { %>
+.inv::before{content:"";position:absolute;inset:0;background:url('<%= assetBase %><%= campaign.cover_image %>') center/cover no-repeat;opacity:.55}
+.inv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.85) 55%,rgba(0,0,0,.95) 100%)}
+<% } %>
+.grain{position:absolute;inset:0;opacity:.08;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.frame{position:absolute;inset:36px;border:1px solid var(--ouro);opacity:.55;pointer-events:none}
+.frame::before{content:"";position:absolute;inset:10px;border:1px solid var(--ouro);opacity:.45}
+.waves{position:absolute;left:-40px;right:-40px;bottom:0;height:34%;color:var(--ouro);opacity:.13}
+.icon{position:absolute;right:92px;top:270px;width:170px;height:170px;color:var(--ouro);opacity:.6}
+.content{position:relative;z-index:2;height:100%;padding:92px 96px 84px;display:flex;flex-direction:column}
+.logo{max-width:360px;max-height:90px;height:auto;display:block}
+.eyebrow{margin-top:138px;font-size:22px;letter-spacing:.3em;text-transform:uppercase;color:var(--ouro)}
+h1{margin-top:18px;font-family:'adobe-garamond-pro','Cormorant Garamond',Georgia,serif;font-weight:500;font-size:88px;line-height:1.02;color:#fff;letter-spacing:-.01em;max-width:860px}
+.name{margin-top:40px;font-family:'adobe-garamond-pro','Cormorant Garamond',Georgia,serif;font-style:italic;font-size:44px;color:var(--ouro-claro)}
+.msg{margin-top:28px;font-size:26px;line-height:1.5;max-width:840px;color:var(--areia)}
+.msg b{font-weight:600;color:#fff}
+.gift{display:flex;align-items:center;gap:36px;margin-top:40px}
+.seal{width:168px;height:168px;flex:none;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid var(--ouro);box-shadow:inset 0 0 0 7px var(--mata),inset 0 0 0 8.5px var(--ouro);color:var(--ouro-claro)}
+.seal b{font-family:'adobe-garamond-pro','Cormorant Garamond',Georgia,serif;font-weight:500;font-size:72px;line-height:1}
+.seal span{font-size:14px;letter-spacing:.28em;text-transform:uppercase;margin-top:4px}
+.gift p{font-size:24px;line-height:1.45;color:var(--areia);max-width:560px}
+.bottom{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:40px;padding-top:34px;border-top:1px solid var(--ouro)}
+.code{flex:1}
+.code .lbl{font-size:18px;letter-spacing:.26em;text-transform:uppercase;color:var(--ouro)}
+.code .val{margin-top:12px;display:inline-block;padding:18px 30px;border-radius:14px;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));color:var(--noite);font-weight:700;font-size:46px;letter-spacing:.14em}
+.code .val.blank{background:none;border:1.5px dashed var(--ouro);color:var(--ouro-claro);opacity:.6;font-size:30px;letter-spacing:.06em;font-weight:500}
+.code .url{margin-top:18px;font-size:22px;line-height:1.35;color:var(--areia)}
+.code .url b{color:#fff;font-weight:600}
+.qr{flex:none;width:232px;height:232px;padding:12px;border-radius:16px;background:var(--ouro-claro);display:flex;align-items:center;justify-content:center}
+.qr img{width:100%;height:100%;display:block;border-radius:6px}
+.qr.blank{background:none;border:1.5px dashed var(--ouro);color:var(--ouro-claro);opacity:.6;font-size:16px;text-align:center;letter-spacing:.1em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="inv">
+  <div class="grain"></div>
+  <div class="frame"></div>
+  <svg class="waves" viewBox="0 0 400 120" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1">
+    <path d="M0 40 Q50 0 100 40 T200 40 T300 40 T400 40"/><path d="M0 70 Q50 30 100 70 T200 70 T300 70 T400 70"/><path d="M0 100 Q50 60 100 100 T200 100 T300 100 T400 100"/>
+  </svg>
+  <% if (campaign.theme === 'carioca') { %>
+  <svg class="icon" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+    <ellipse cx="60" cy="42" rx="34" ry="8"/><path d="M26 42 v26 q0 14 34 14 q34 0 34 -14 v-26"/><path d="M22 46 h-8 M98 46 h8"/>
+    <path d="M46 24 q2 -8 0 -14 M60 22 q2 -8 0 -14 M74 24 q2 -8 0 -14" opacity=".7"/><path d="M40 92 h40" opacity=".5"/>
+  </svg>
+  <% } else if (campaign.theme === 'jantar') { %>
+  <svg class="icon" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+    <path d="M44 20 v30 q0 10 10 10 v40 M54 20 v26 M34 20 v26"/><path d="M80 20 q-12 14 -8 34 h10 v46 M82 54 q6 -20 -2 -34"/>
+  </svg>
+  <% } else { %>
+  <svg class="icon" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+    <path d="M30 40 h60 l-8 50 h-44 z"/><path d="M60 90 v12 M44 102 h32"/><path d="M38 40 q22 -30 44 0" opacity=".7"/>
+  </svg>
+  <% } %>
+
+  <div class="content">
+    <img class="logo" src="<%= brand.logo %>" alt="<%= brand.name %>">
+    <p class="eyebrow"><%= campaign.name %></p>
+    <h1><%= headline %></h1>
+    <% if (recipientName) { %><p class="name"><%= recipientName %>,</p><% } %>
+    <p class="msg"><%= message %><br>Local, data e horário serão divulgados em breve. <b>Sua experiência já está garantida.</b></p>
+
+    <div class="gift">
+      <div class="seal"><b><%= String(seats).padStart(2, '0') %></b><span><%= seats === 1 ? 'convite' : 'convites' %></span></div>
+      <p><%= giftText %></p>
+    </div>
+
+    <div class="bottom">
+      <div class="code">
+        <div class="lbl">Seu código de resgate</div>
+        <% if (code) { %><div class="val"><%= code %></div><% } else { %><div class="val blank">HC-XXXX-XXXX</div><% } %>
+        <div class="url">Confirme em<br><b><%= address %></b></div>
+      </div>
+      <% if (qr) { %><div class="qr"><img src="<%= qr %>" alt="QR Code"></div><% } else { %><div class="qr blank">QR Code<br>individual</div><% } %>
+    </div>
+  </div>
+</div>
+</body>
+</html>

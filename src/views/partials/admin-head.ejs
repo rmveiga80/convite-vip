@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title><%= title %> · <%= brand.product_name %></title>
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/admin.css">
+<style><%- brand.css %></style>
+</head>
+<body class="admin">
+<% const nav = [['/admin','Painel'],['/admin/campanhas','Campanhas'],['/admin/lotes','Lotes'],['/admin/convites','Convites'],['/admin/convidados','Convidados']]; if (user && user.role === 'admin') { nav.push(['/admin/usuarios','Usuários'],['/admin/marca','Marca'],['/admin/auditoria','Auditoria']); } %>
+<header class="top">
+  <div class="top__in">
+    <a class="top__brand" href="/admin"><img src="<%= brand.logo %>" alt="<%= brand.name %>" height="28"><span><%= brand.product_name %></span></a>
+    <nav class="top__nav" aria-label="Principal">
+      <% for (const [href, label] of nav) { %><a href="<%= href %>" class="<%= (href === '/admin' ? path === '/' : path.startsWith(href.replace('/admin',''))) ? 'is-active' : '' %>"><%= label %></a><% } %>
+    </nav>
+    <div class="top__user">
+      <span><%= user.name %> · <%= user.role %></span>
+      <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link" type="submit">Sair</button></form>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+<% if (flash) { %><div class="flash flash--<%= flash.type %>" role="status"><%= flash.text %></div><% } %>

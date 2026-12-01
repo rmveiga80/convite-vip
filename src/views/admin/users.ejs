@@ -1,0 +1,42 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Usuários administrativos</h1></div>
+<div class="grid-2">
+  <section class="panel">
+    <h2>Equipe</h2>
+    <table class="table table--compact">
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th>Último acesso</th><th></th></tr></thead>
+      <tbody>
+      <% for (const u of rows) { %>
+      <tr>
+        <td><%= u.name %></td><td><%= u.email %></td>
+        <td><form method="post" action="/admin/usuarios/<%= u.id %>" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="role">
+          <select name="role" data-autosubmit <%= u.id === user.id ? 'disabled' : '' %>><% for (const rr of ['admin','operador','leitura']) { %><option value="<%= rr %>" <%= u.role === rr ? 'selected' : '' %>><%= rr %></option><% } %></select></form></td>
+        <td><%= u.active ? 'sim' : 'não' %></td>
+        <td><small><%= u.last_login_at ? util.fmtDate(u.last_login_at) : '—' %></small></td>
+        <td class="actions">
+          <% if (u.id !== user.id) { %><form method="post" action="/admin/usuarios/<%= u.id %>" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="toggle"><button class="link" type="submit"><%= u.active ? 'Desativar' : 'Ativar' %></button></form><% } %>
+          <details class="inline-details"><summary>Editar</summary>
+            <form method="post" action="/admin/usuarios/<%= u.id %>" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="profile"><input type="text" name="name" value="<%= u.name %>" placeholder="Nome" required><input type="email" name="email" value="<%= u.email %>" placeholder="E-mail" required><button class="btn btn--sm" type="submit">Salvar</button></form>
+          </details>
+          <details class="inline-details"><summary>Nova senha</summary>
+            <form method="post" action="/admin/usuarios/<%= u.id %>" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="password"><input type="password" name="password" placeholder="mín. 10 caracteres, letras e números" required><button class="btn btn--sm" type="submit">Redefinir</button></form>
+          </details>
+        </td>
+      </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Novo usuário</h2>
+    <form method="post" action="/admin/usuarios" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Nome <input name="name" required></label>
+      <label>E-mail <input type="email" name="email" required></label>
+      <label>Senha inicial <input type="password" name="password" required minlength="10"><small>Mínimo 10 caracteres com letras e números. Oriente a troca no primeiro acesso.</small></label>
+      <label>Perfil <select name="role"><option value="operador">operador — gera, envia, cancela e reemite convites</option><option value="leitura">leitura — só consulta e exporta</option><option value="admin">admin — tudo, inclusive usuários, auditoria e LGPD</option></select></label>
+      <button class="btn" type="submit">Criar usuário</button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/admin-foot') %>

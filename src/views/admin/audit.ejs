@@ -1,0 +1,18 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1>Auditoria</h1>
+  <div class="pagehead__actions"><a class="btn btn--sm btn--ghost" href="/admin/backup">Baixar backup do banco</a></div>
+</div>
+<form method="get" class="filters" action="/admin/auditoria"><label>Ação contém <input name="acao" value="<%= action %>" placeholder="ex.: resgate, login, cancelado"></label><div class="filters__actions"><button class="btn btn--sm" type="submit">Filtrar</button></div></form>
+<table class="table table--compact">
+  <thead><tr><th>#</th><th>Quando</th><th>Ator</th><th>Ação</th><th>Entidade</th><th>IP</th><th>Detalhes</th></tr></thead>
+  <tbody>
+  <% for (const h of rows) { %>
+  <tr><td><%= h.id %></td><td><small><%= util.fmtDate(h.created_at) %></small></td><td><%= h.actor_label || h.actor_type %></td><td><code><%= h.action %></code></td>
+    <td><% if (h.entity === 'code' && h.entity_id) { %><a href="/admin/convites/<%= h.entity_id %>">convite #<%= h.entity_id %></a><% } else if (h.entity) { %><%= h.entity %> #<%= h.entity_id %><% } %></td>
+    <td><small><%= h.ip || '' %></small></td><td><small><%= h.details || '' %></small></td></tr>
+  <% } %>
+  </tbody>
+</table>
+<nav class="pager"><% if (page > 1) { %><a href="/admin/auditoria?pagina=<%= page - 1 %>&acao=<%= encodeURIComponent(action) %>">← anteriores</a><% } %><% if (rows.length === 100) { %><a href="/admin/auditoria?pagina=<%= page + 1 %>&acao=<%= encodeURIComponent(action) %>">próximas →</a><% } %></nav>
+<%- include('../partials/admin-foot') %>

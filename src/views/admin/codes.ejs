@@ -1,0 +1,32 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1>Convites <small class="muted"><%= total %> no filtro</small></h1>
+  <div class="pagehead__actions">
+    <% if (user.role !== 'leitura') { %><a class="btn btn--sm" href="/admin/lotes/novo">Gerar convites</a><% } %>
+    <a class="btn btn--sm btn--ghost" href="/admin/exportar.csv?<%= new URLSearchParams(query).toString() %>">Exportar CSV</a>
+  </div>
+</div>
+<%- include('../partials/filters', { action: '/admin/convites', showStatus: true, showSearch: true }) %>
+<table class="table">
+  <thead><tr><th>Código</th><th>Destinatário</th><th>Empresa</th><th>Responsável</th><th>Lote</th><th>Status</th><th>Enviado</th><th>Convidado</th><th></th></tr></thead>
+  <tbody>
+  <% for (const x of rows) { %>
+  <tr>
+    <td><a href="/admin/convites/<%= x.id %>"><code class="code"><%= x.code_hint %></code></a></td>
+    <td><%= x.recipient_name || '—' %></td><td><%= x.company || '' %></td><td><%= x.sales_rep || '' %></td>
+    <td><small><%= x.batch_name || '' %></small></td>
+    <td><span class="tag tag--<%= x.status %>"><%= STATUS_LABEL[x.status] %></span></td>
+    <td><small><%= x.sent_at ? util.fmtDate(x.sent_at) : '' %></small></td>
+    <td><% if (x.guest_name) { %><%= x.guest_name %><% if (x.companion_name) { %><br><small class="muted">+ <%= x.companion_name %></small><% } %><% } %></td>
+    <td class="actions"><% if (user.role !== 'leitura' && x.status === 'disponivel') { %><form method="post" action="/admin/convites/<%= x.id %>/enviado" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="/admin/convites?<%= new URLSearchParams(query).toString() %>"><button class="link" type="submit">Marcar enviado</button></form><% } %></td>
+  </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="9" class="muted">Nenhum convite encontrado.</td></tr><% } %>
+  </tbody>
+</table>
+<% if (pages > 1) { %>
+<nav class="pager">
+  <% for (let p = 1; p <= pages; p++) { const qs = new URLSearchParams({ ...query, pagina: p }).toString(); %><a href="/admin/convites?<%= qs %>" class="<%= p === page ? 'is-active' : '' %>"><%= p %></a><% } %>
+</nav>
+<% } %>
+<%- include('../partials/admin-foot') %>

@@ -1,0 +1,21 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Gerar lote de convites</h1></div>
+<% if (errors.geral) { %><div class="flash flash--erro"><%= errors.geral %></div><% } %>
+<form method="post" action="/admin/lotes" class="form form--grid panel">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Campanha
+    <select name="campaign_id" required>
+      <% for (const c of campaigns) { %><option value="<%= c.id %>" <%= selected === c.id ? 'selected' : '' %>><%= c.name %> (<%= CAMPAIGN_STATUS_LABEL[c.status] %>)</option><% } %>
+    </select>
+  </label>
+  <label>Nome do lote <input name="name" value="<%= values.name || '' %>" placeholder="Ex.: Clientes Rio – 1ª onda"></label>
+  <label>Quantidade <input type="number" name="quantity" min="1" max="5000" value="<%= values.quantity || 10 %>"><small>Ignorada se você colar a lista de destinatários abaixo.</small></label>
+  <label>Convites por código <input type="number" name="seats" min="1" max="20" value="<%= values.seats || '' %>" placeholder="padrão da campanha"></label>
+  <label class="span-2">Descrição / observações do lote <input name="description" value="<%= values.description || '' %>"></label>
+  <label class="span-2">Destinatários (opcional) — uma linha por convite: <code>Nome; Empresa; Responsável comercial; Observações</code>
+    <textarea name="recipients" rows="8" placeholder="Maria Souza; Hotel Exemplo; Carlos Lima; cliente desde 2019&#10;João Pereira; Agência Exemplo; Ana Costa"><%= values.recipients || '' %></textarea>
+    <small>Também aceita colagem direta do Excel (colunas separadas por tabulação).</small>
+  </label>
+  <div class="span-2"><button class="btn" type="submit">Gerar códigos</button></div>
+</form>
+<%- include('../partials/admin-foot') %>

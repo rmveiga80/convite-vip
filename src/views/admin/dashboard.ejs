@@ -1,0 +1,64 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1>Painel</h1>
+  <div class="pagehead__actions">
+    <a class="btn btn--sm" href="/admin/lotes/novo">Gerar convites</a>
+    <a class="btn btn--sm btn--ghost" href="/admin/exportar.csv?<%= new URLSearchParams(query).toString() %>">Exportar CSV</a>
+  </div>
+</div>
+
+<%- include('../partials/filters', { action: '/admin', showStatus: true, showSearch: false }) %>
+
+<section class="kpis">
+  <div class="kpi"><span class="kpi__l">Convites gerados</span><strong><%= stats.gerados %></strong></div>
+  <div class="kpi"><span class="kpi__l">Enviados</span><strong><%= stats.enviados || 0 %></strong></div>
+  <div class="kpi kpi--gold"><span class="kpi__l">Resgatados</span><strong><%= stats.resgatados || 0 %></strong></div>
+  <div class="kpi"><span class="kpi__l">Convidados confirmados</span><strong><%= stats.convidados_confirmados || 0 %></strong><small><%= stats.convidados_principais || 0 %> principais + <%= stats.acompanhantes || 0 %> acompanhantes</small></div>
+  <div class="kpi"><span class="kpi__l">Disponíveis</span><strong><%= stats.disponiveis || 0 %></strong><small><%= stats.aguardando || 0 %> enviados aguardando resgate</small></div>
+  <div class="kpi kpi--green"><span class="kpi__l">Conversão envio → resgate</span><strong><%= stats.conversao %>%</strong></div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Resgates por dia</h2>
+    <% if (!stats.byDay.length) { %><p class="muted">Nenhum resgate no período.</p><% } else { %>
+    <% const max = Math.max(...stats.byDay.map((d) => d.n)); %>
+    <ul class="bars">
+      <% for (const d of stats.byDay.slice().reverse()) { %>
+      <li><span class="bars__l"><%= util.fmtDateOnly(d.dia) %></span><span class="bars__b"><i style="width:<%= Math.round((d.n / max) * 100) %>%"></i></span><span class="bars__n"><%= d.n %></span></li>
+      <% } %>
+    </ul>
+    <% } %>
+  </section>
+  <section class="panel">
+    <h2>Por responsável comercial</h2>
+    <table class="table table--compact">
+      <thead><tr><th>Responsável</th><th class="num">Gerados</th><th class="num">Enviados</th><th class="num">Resgatados</th><th class="num">Conv.</th></tr></thead>
+      <tbody>
+      <% for (const x of stats.byRep) { %>
+      <tr><td><%= x.responsavel %></td><td class="num"><%= x.gerados %></td><td class="num"><%= x.enviados %></td><td class="num"><%= x.resgatados %></td><td class="num"><%= x.enviados ? Math.round((x.resgatados / x.enviados) * 100) : 0 %>%</td></tr>
+      <% } %>
+      </tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Por empresa</h2>
+    <table class="table table--compact">
+      <thead><tr><th>Empresa</th><th class="num">Gerados</th><th class="num">Resgatados</th></tr></thead>
+      <tbody><% for (const x of stats.byCompany) { %><tr><td><%= x.empresa %></td><td class="num"><%= x.gerados %></td><td class="num"><%= x.resgatados %></td></tr><% } %></tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Últimos resgates</h2>
+    <table class="table table--compact">
+      <thead><tr><th>Convidado</th><th>Empresa</th><th>Quando</th></tr></thead>
+      <tbody>
+      <% for (const x of recent) { %>
+      <tr><td><a href="/admin/convites/<%= x.id %>"><%= x.guest_name || x.recipient_name || x.code_hint %></a></td><td><%= x.company || '' %></td><td><%= util.fmtDate(x.redeemed_at || x.updated_at) %></td></tr>
+      <% } %>
+      <% if (!recent.length) { %><tr><td colspan="3" class="muted">Nada ainda.</td></tr><% } %>
+      </tbody>
+    </table>
+  </section>
+</div>
+<%- include('../partials/admin-foot') %>

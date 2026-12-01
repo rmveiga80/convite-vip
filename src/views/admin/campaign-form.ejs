@@ -1,0 +1,65 @@
+<%- include('../partials/admin-head') %>
+<% const isNew = !c.id; const ro = user.role === 'leitura'; %>
+<div class="pagehead">
+  <h1><%= isNew ? 'Nova campanha' : c.name %></h1>
+  <% if (!isNew) { %>
+  <div class="pagehead__actions">
+    <a class="btn btn--sm" href="/admin/lotes/novo?campanha=<%= c.id %>">Gerar convites</a>
+    <a class="btn btn--sm btn--ghost" href="/admin/campanhas/<%= c.id %>/matriz" target="_blank" rel="noopener">Arte matriz (HTML)</a>
+    <% if (chromeAvailable) { %><a class="btn btn--sm btn--ghost" href="/admin/campanhas/<%= c.id %>/matriz?png=1">Arte matriz (PNG)</a><% } %>
+  </div>
+  <% } %>
+</div>
+
+<% if (!isNew && typeof stats !== 'undefined') { %>
+<section class="kpis kpis--inline">
+  <div class="kpi"><span class="kpi__l">Gerados</span><strong><%= stats.gerados %></strong></div>
+  <div class="kpi"><span class="kpi__l">Enviados</span><strong><%= stats.enviados || 0 %></strong></div>
+  <div class="kpi kpi--gold"><span class="kpi__l">Resgatados</span><strong><%= stats.resgatados || 0 %></strong></div>
+  <div class="kpi"><span class="kpi__l">Convidados</span><strong><%= stats.convidados_confirmados || 0 %></strong></div>
+  <div class="kpi kpi--green"><span class="kpi__l">Conversão</span><strong><%= stats.conversao %>%</strong></div>
+</section>
+<% } %>
+
+<form method="post" action="<%= isNew ? '/admin/campanhas' : '/admin/campanhas/' + c.id %>" class="form form--grid panel">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="span-2">Nome <input name="name" value="<%= c.name || '' %>" required <%= ro ? 'disabled' : '' %>><% if (errors.name) { %><em class="err"><%= errors.name %></em><% } %></label>
+  <label>Identificador (URL) <input name="slug" value="<%= c.slug || '' %>" placeholder="gerado a partir do nome" <%= ro ? 'disabled' : '' %>><small>/c/<%= c.slug || 'identificador' %></small><% if (errors.slug) { %><em class="err"><%= errors.slug %></em><% } %></label>
+  <label>Status
+    <select name="status" <%= ro ? 'disabled' : '' %>><% for (const [k, v] of Object.entries(CAMPAIGN_STATUS_LABEL)) { %><option value="<%= k %>" <%= c.status === k ? 'selected' : '' %>><%= v %></option><% } %></select>
+    <small>Só campanhas <b>ativas</b> aceitam resgates.</small>
+  </label>
+  <label class="span-2">Descrição interna <textarea name="description" rows="2" <%= ro ? 'disabled' : '' %>><%= c.description || '' %></textarea></label>
+  <label class="span-2">Título na landing e no convite <input name="headline" value="<%= c.headline || '' %>" placeholder="<%= brand.text(brand.default_headline) %>" <%= ro ? 'disabled' : '' %>></label>
+  <label class="span-2">Mensagem principal <textarea name="message" rows="3" <%= ro ? 'disabled' : '' %>><%= c.message || '' %></textarea><small>Em branco usa o texto padrão definido em Marca.</small></label>
+  <label class="span-2">Frase do presente (convite, ao lado do selo) <input name="gift_text" value="<%= c.gift_text || '' %>" placeholder="Ex.: Você e um acompanhante serão nossos convidados para uma feijoada especial." <%= ro ? 'disabled' : '' %>></label>
+  <label>Identidade visual
+    <select name="theme" <%= ro ? 'disabled' : '' %>><% for (const t of ['carioca','carnaval','noite','jantar']) { %><option value="<%= t %>" <%= c.theme === t ? 'selected' : '' %>><%= t %></option><% } %></select>
+  </label>
+  <label>Imagem de capa <input name="cover_image" value="<%= c.cover_image || '' %>" placeholder="/img/capas/feijoada.jpg" <%= ro ? 'disabled' : '' %>><small>Coloque o arquivo em public/img/capas/ (recomendado 1600×1200, JPG).</small><% if (errors.cover_image) { %><em class="err"><%= errors.cover_image %></em><% } %></label>
+  <label>Convites por código <input type="number" name="seats_per_code" min="1" max="20" value="<%= c.seats_per_code || 2 %>" <%= ro ? 'disabled' : '' %>><% if (errors.seats_per_code) { %><em class="err"><%= errors.seats_per_code %></em><% } %></label>
+  <label>Quantidade total de convites (meta) <input type="number" name="total_invites" min="0" value="<%= c.total_invites || '' %>" <%= ro ? 'disabled' : '' %>></label>
+  <label>Prazo de resgate <input type="datetime-local" name="redeem_deadline" value="<%= c.redeem_deadline ? c.redeem_deadline.replace(' ', 'T').slice(0,16) : '' %>" <%= ro ? 'disabled' : '' %>></label>
+  <div class="span-2 fieldset">
+    <p class="fieldset__t">Dados do evento <small>(opcionais; <b>não são exibidos</b> ao convidado enquanto "Divulgar" estiver desmarcado)</small></p>
+    <div class="form--grid">
+      <label>Data <input type="date" name="event_date" value="<%= c.event_date || '' %>" <%= ro ? 'disabled' : '' %>></label>
+      <label>Horário <input type="time" name="event_time" value="<%= c.event_time || '' %>" <%= ro ? 'disabled' : '' %>></label>
+      <label class="span-2">Local <input name="event_location" value="<%= c.event_location || '' %>" <%= ro ? 'disabled' : '' %>></label>
+      <label class="inline"><input type="checkbox" name="reveal_details" value="1" <%= c.reveal_details ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>> Divulgar data, horário e local na página de confirmação</label>
+    </div>
+  </div>
+  <% if (!isNew) { %><label class="inline span-2"><input type="checkbox" name="is_default" value="1" <%= c.is_default ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>> Campanha padrão da página inicial</label><% } %>
+  <% if (!ro) { %><div class="span-2"><button class="btn" type="submit"><%= isNew ? 'Criar campanha' : 'Salvar alterações' %></button></div><% } %>
+</form>
+
+<% if (!isNew && typeof batches !== 'undefined' && batches.length) { %>
+<section class="panel">
+  <h2>Lotes desta campanha</h2>
+  <table class="table table--compact">
+    <thead><tr><th>Lote</th><th class="num">Códigos</th><th class="num">Resgatados</th><th>Criado por</th><th>Em</th></tr></thead>
+    <tbody><% for (const b of batches) { %><tr><td><a href="/admin/lotes/<%= b.id %>"><%= b.name %></a></td><td class="num"><%= b.quantity %></td><td class="num"><%= b.n_redeemed %></td><td><%= b.created_by_name || '' %></td><td><%= util.fmtDate(b.created_at) %></td></tr><% } %></tbody>
+  </table>
+</section>
+<% } %>
+<%- include('../partials/admin-foot') %>

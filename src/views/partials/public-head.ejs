@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="<%= brand.color_primary %>">
+<% const campaignName = campaign ? (campaign.name || campaign.campaign_name) : ''; %>
+<title><%= title %> · <%= brand.name %><%= campaignName ? ' | ' + campaignName : '' %></title>
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/app.css">
+<style><%- brand.css %></style>
+</head>
+<body class="theme-<%= (campaign && campaign.theme) || 'carioca' %>">
+<div class="grain" aria-hidden="true"></div>
+<main class="page">
+  <header class="brand">
+    <a href="/" aria-label="<%= brand.name %>"><img src="<%= brand.logo %>" alt="<%= brand.name %>" height="37"></a>
+    <% if (campaignName) { %><span class="brand__tag"><%= campaignName %></span><% } %>
+  </header>
