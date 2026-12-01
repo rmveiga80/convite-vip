@@ -33,11 +33,26 @@ export function translate(sql) {
 // ---------------------------------------------------------------------------
 // Esquema: um único modelo, materializado nos dois dialetos. Horários sempre em UTC.
 const TABLES = {
+  companies: {
+    cols: `slug VARCHAR(80) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  is_default INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at {TS} NOT NULL DEFAULT {NOW}`,
+  },
+  company_settings: {
+    pk: 'company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE',
+    cols: `key VARCHAR(60) NOT NULL,
+  value TEXT NULL,
+  updated_at {TS} NOT NULL DEFAULT {NOW},
+  PRIMARY KEY (company_id, key)`,
+  },
   admin_users: {
     cols: `name VARCHAR(120) NOT NULL,
   email VARCHAR(160) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   role VARCHAR(20) NOT NULL DEFAULT 'operador' CHECK (role IN ('admin','operador','leitura')),
+  company_id INTEGER NULL,
   active INTEGER NOT NULL DEFAULT 1,
   created_at {TS} NOT NULL DEFAULT {NOW},
   last_login_at {TS} NULL`,
@@ -46,6 +61,7 @@ const TABLES = {
   sessions: {
     pk: 'id VARCHAR(64) PRIMARY KEY',
     cols: `user_id INTEGER NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  company_id INTEGER NULL,
   csrf VARCHAR(64) NOT NULL,
   ip VARCHAR(64) NULL,
   user_agent VARCHAR(300) NULL,
@@ -53,7 +69,8 @@ const TABLES = {
   expires_at {TS} NOT NULL`,
   },
   campaigns: {
-    cols: `slug VARCHAR(80) NOT NULL UNIQUE,
+    cols: `company_id INTEGER NULL,
+  slug VARCHAR(80) NOT NULL UNIQUE,
   name VARCHAR(120) NOT NULL,
   description TEXT NULL,
   headline VARCHAR(160) NULL,
@@ -123,7 +140,8 @@ const TABLES = {
   created_at {TS} NOT NULL DEFAULT {NOW}`,
   },
   audit_log: {
-    cols: `actor_type VARCHAR(20) NOT NULL CHECK (actor_type IN ('admin','publico','sistema')),
+    cols: `company_id INTEGER NULL,
+  actor_type VARCHAR(20) NOT NULL CHECK (actor_type IN ('admin','publico','sistema')),
   actor_id INTEGER NULL,
   actor_label VARCHAR(160) NULL,
   action VARCHAR(80) NOT NULL,
@@ -133,11 +151,6 @@ const TABLES = {
   ip VARCHAR(64) NULL,
   created_at {TS} NOT NULL DEFAULT {NOW}`,
     indexes: ['idx_audit_entity ON audit_log(entity, entity_id)', 'idx_audit_created ON audit_log(created_at)'],
-  },
-  settings: {
-    pk: 'key VARCHAR(60) PRIMARY KEY',
-    cols: `value TEXT NULL,
-  updated_at {TS} NOT NULL DEFAULT {NOW}`,
   },
   rate_events: {
     cols: `bucket VARCHAR(40) NOT NULL,
@@ -163,7 +176,31 @@ function schemaFor(d) {
 // Colunas adicionadas depois da primeira versão: criadas se faltarem (bancos já existentes).
 const MIGRATIONS = [
   { table: 'campaigns', column: 'gift_text', ddl: 'VARCHAR(300) NULL' },
+  { table: 'campaigns', column: 'company_id', ddl: 'INTEGER NULL' },
+  { table: 'admin_users', column: 'company_id', ddl: 'INTEGER NULL' },
+  { table: 'sessions', column: 'company_id', ddl: 'INTEGER NULL' },
+  { table: 'audit_log', column: 'company_id', ddl: 'INTEGER NULL' },
 ];
+
+/** Garante uma empresa padrão e migra dados anteriores ao modelo multiempresa. */
+async function ensureDefaultCompany() {
+  const first = await q.get('SELECT * FROM companies ORDER BY id LIMIT 1');
+  if (first) {
+    if (!(await q.get('SELECT 1 AS x FROM companies WHERE is_default = 1'))) await q.run('UPDATE companies SET is_default = 1 WHERE id = ?', first.id);
+    return;
+  }
+  // Nome vindo da tabela `settings` de versões anteriores, se existir.
+  let name = config.brand.name;
+  let legacy = [];
+  try { legacy = await q.all('SELECT key, value FROM settings'); } catch { legacy = []; }
+  const n = legacy.find((r) => r.key === 'name');
+  if (n?.value) name = n.value;
+  const r = await q.run('INSERT INTO companies (slug, name, is_default) VALUES (?,?,1)', 'principal', name);
+  const id = Number(r.lastInsertRowid);
+  for (const row of legacy) await q.run('INSERT INTO company_settings (company_id, key, value) VALUES (?,?,?)', id, row.key, row.value);
+  await q.run('UPDATE campaigns SET company_id = ? WHERE company_id IS NULL', id);
+  await q.run("UPDATE admin_users SET company_id = ? WHERE company_id IS NULL AND role != 'admin'", id);
+}
 
 async function applyMigrations(hasColumn, exec) {
   for (const m of MIGRATIONS) if (!(await hasColumn(m.table, m.column))) await exec(`ALTER TABLE ${m.table} ADD COLUMN ${m.column} ${m.ddl}`);
@@ -244,7 +281,10 @@ async function initPostgres() {
 
 /** Inicializa o driver e cria o esquema. Chamado uma vez na subida do app. */
 export async function initDb() {
-  if (!impl) impl = driver === 'postgres' ? await initPostgres() : await initSqlite();
+  if (!impl) {
+    impl = driver === 'postgres' ? await initPostgres() : await initSqlite();
+    await ensureDefaultCompany();
+  }
   return impl;
 }
 
@@ -261,7 +301,7 @@ export const transaction = (fn) => impl.transaction(fn);
 export async function backupTo(file) {
   if (impl.backup) return impl.backup(file);
   const dump = { driver, created_at: now(), tables: {} };
-  for (const t of Object.keys(TABLES)) if (t !== 'rate_events' && t !== 'sessions') dump.tables[t] = await q.all(t === 'settings' ? 'SELECT * FROM settings ORDER BY key' : `SELECT * FROM ${t} ORDER BY id`);
+  for (const t of Object.keys(TABLES)) if (t !== 'rate_events' && t !== 'sessions') dump.tables[t] = await q.all(t === 'company_settings' ? 'SELECT * FROM company_settings ORDER BY company_id, key' : `SELECT * FROM ${t} ORDER BY id`);
   const out = file.replace(/\.sqlite$/, '.json');
   fs.writeFileSync(out, JSON.stringify(dump));
   return out;

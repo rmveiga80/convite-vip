@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Escolher empresa · <%= brand.product_name %></title>
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/css/admin.css">
+<style><%- brand.css %></style>
+</head>
+<body class="admin admin--login">
+<main class="login login--wide">
+  <h1>Com qual empresa vamos trabalhar?</h1>
+  <p class="login__sub"><%= user.name %>, escolha a empresa cuja marca, campanhas e convites você vai gerenciar agora. Dá para trocar a qualquer momento pelo cabeçalho do painel.</p>
+  <% if (error) { %><div class="flash flash--erro"><%= error %></div><% } %>
+  <form method="post" action="/admin/empresa" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <% if (list.length) { %>
+    <div class="company-list">
+      <% for (const c of list) { %>
+      <label class="company-option"><input type="radio" name="company_id" value="<%= c.id %>" <%= (company && company.id === c.id) || (!company && c.is_default) ? 'checked' : '' %>> <span><%= c.name %></span><% if (c.is_default) { %> <small>padrão</small><% } %></label>
+      <% } %>
+    </div>
+    <% } %>
+    <label>Ou criar uma empresa nova<input type="text" name="new_company" placeholder="Nome da nova empresa" maxlength="120"></label>
+    <button class="btn" type="submit">Continuar</button>
+  </form>
+  <form method="post" action="/admin/logout" class="form form--inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link" type="submit">Sair</button></form>
+</main>
+</body>
+</html>

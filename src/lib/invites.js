@@ -113,7 +113,7 @@ export async function lookupPublic(rawCode, { campaignSlug = null } = {}) {
   const code = normalizeCode(rawCode);
   if (!code) return { ok: false, reason: 'inexistente' };
   const row = await q.get(`SELECT c.*, cp.status AS campaign_status, cp.redeem_deadline, cp.slug AS campaign_slug, cp.name AS campaign_name,
-                                  cp.headline, cp.message, cp.theme, cp.cover_image, cp.seats_per_code
+                                  cp.headline, cp.message, cp.theme, cp.cover_image, cp.seats_per_code, cp.company_id
                            FROM codes c JOIN campaigns cp ON cp.id = c.campaign_id WHERE c.code_hash = ?`, hashCode(code));
   if (!row) return { ok: false, reason: 'inexistente' };
   if (campaignSlug && row.campaign_slug !== campaignSlug) return { ok: false, reason: 'inexistente' };
@@ -158,6 +158,7 @@ export function redeem({ codeId, fullName, email, phone, companionName, ip, user
 function whereFrom(filters, { withStatus = true } = {}) {
   const where = [];
   const params = [];
+  if (filters.company_id) { where.push('c.campaign_id IN (SELECT id FROM campaigns WHERE company_id = ?)'); params.push(Number(filters.company_id)); }
   if (filters.campaign_id) { where.push('c.campaign_id = ?'); params.push(Number(filters.campaign_id)); }
   if (filters.batch_id) { where.push('c.batch_id = ?'); params.push(Number(filters.batch_id)); }
   if (withStatus && filters.status) { where.push('c.status = ?'); params.push(filters.status); }

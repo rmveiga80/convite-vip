@@ -11,7 +11,9 @@ Plataforma web white-label para presentear clientes com convites VIP. O painel g
 - **Landing mobile-first** em duas etapas: código → cadastro (nome, e-mail, telefone, acompanhante, consentimento LGPD) → confirmação. Sem revelar data e local até a campanha autorizar.
 - **Resgate de uso único** em transação, rate limit por IP, honeypot, tokens assinados entre as etapas.
 - **Painel** com dashboard (gerados, enviados, resgatados, convidados, conversão), filtros, busca, exportação CSV, usuários com perfis, auditoria, backup e eliminação de dados (LGPD).
-- **Marca configurável**: nome, razão social, encarregado de dados, logotipo, seis cores, textos padrão, kit de fontes.
+- **Multiempresa**: cada empresa tem marca, campanhas, convites e usuários próprios. Administradores são globais e escolhem a empresa ao entrar (e trocam pelo cabeçalho); operadores e leitura ficam atrelados a uma empresa, que pode ser criada na hora do cadastro do usuário.
+- **Marca configurável por empresa**: nome, razão social, encarregado de dados, logotipo, seis cores, textos padrão, kit de fontes.
+- **Quiz de identidade com IA**: o painel gera um JSON com instruções e esquema para uma IA entrevistar o responsável da empresa; o JSON respondido é colado de volta e preenche o formulário da marca para revisão.
 - **Arte do convite** 1080 × 1350 com nome, código, endereço e QR Code; versão matriz sem nome.
 
 ## Rodar localmente
@@ -36,7 +38,7 @@ Na primeira execução um `.env` de desenvolvimento é criado com segredos aleat
 
 ## Publicar
 
-Guia completo em [docs/03-publicacao-github-supabase-vercel.md](docs/03-publicacao-github-supabase-vercel.md). Resumo: repositório no GitHub → projeto no Supabase (copiar `DATABASE_URL` do transaction pooler) → importar na Vercel com as variáveis de `.env.example` → abrir `/admin/setup` com o `SETUP_TOKEN` para criar o primeiro administrador → configurar a marca em **Marca**.
+Guia completo em [docs/03-publicacao-github-supabase-vercel.md](docs/03-publicacao-github-supabase-vercel.md). Resumo: repositório no GitHub → projeto no Supabase (copiar `DATABASE_URL` do transaction pooler) → importar na Vercel com as variáveis de `.env.example` → abrir `/admin/setup` com o `SETUP_TOKEN` para criar a primeira empresa e o primeiro administrador → configurar a marca em **Marca** (ou gerar o JSON do quiz para uma IA e importar as respostas).
 
 Alternativa em servidor próprio: [docs/09](docs/09-alternativa-vps-sqlite.md).
 
@@ -62,8 +64,8 @@ Alternativa em servidor próprio: [docs/09](docs/09-alternativa-vps-sqlite.md).
 │   ├── server.js            # Express: segurança, cookies, marca, rotas
 │   ├── config.js            # variáveis de ambiente e políticas
 │   ├── db.js                # camada de dados: PostgreSQL (prod) / SQLite (dev), esquema, transações
-│   ├── lib/                 # brand, codes, invites, auth, ratelimit, audit, invite-art, util
-│   ├── routes/              # public.js (landing) · admin.js (painel, /admin/setup, /admin/marca)
+│   ├── lib/                 # brand, companies, codes, invites, auth, ratelimit, audit, invite-art, util
+│   ├── routes/              # public.js (landing) · admin.js (painel, setup, empresas, marca)
 │   └── views/               # EJS
 ├── public/                  # CSS, JS, fontes auto-hospedadas, capas de campanha
 ├── invite/template.ejs      # arte do convite 1080×1350

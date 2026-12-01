@@ -147,3 +147,14 @@ body.admin--login { min-height: 100vh; display: grid; place-items: center; backg
 .palette-preview { display: flex; align-items: center; gap: 8px; }
 .palette-preview .sw { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); }
 .palette-preview small { margin-left: 8px; color: var(--ink-2); }
+
+/* Empresas */
+.login--wide { width: min(520px, calc(100% - 40px)); }
+.company-list { display: grid; gap: 8px; }
+.company-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(201,164,92,.35); border-radius: 10px; color: var(--areia); cursor: pointer; }
+.company-option small { color: var(--ouro); margin-left: auto; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
+.form--inline { margin-top: 14px; }
+.top__company { font-weight: 600; color: var(--ouro-claro); }
+.top__company select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(201,164,92,.5); background: rgba(12,15,14,.4); color: var(--ouro-claro); }
+.import-box textarea { width: 100%; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
+.import-actions { margin-top: 8px; display: flex; align-items: center; gap: 10px; }

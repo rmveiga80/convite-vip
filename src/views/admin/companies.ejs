@@ -1,0 +1,38 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Empresas</h1></div>
+<p class="muted">Cada empresa tem a própria marca, campanhas, convites e usuários. A empresa <b>padrão</b> é a que responde na página inicial do site quando não há campanha na URL.</p>
+<div class="grid-2">
+  <section class="panel">
+    <h2>Cadastradas</h2>
+    <table class="table table--compact">
+      <thead><tr><th>Empresa</th><th class="num">Campanhas</th><th class="num">Usuários</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      <% for (const c of rows) { %>
+      <tr>
+        <td><strong><%= c.name %></strong><% if (c.is_default) { %> <span class="tag tag--gold">padrão</span><% } %><br><small class="muted"><%= c.slug %></small></td>
+        <td class="num"><%= c.n_campaigns %></td><td class="num"><%= c.n_users %></td>
+        <td><%= c.active ? 'ativa' : 'desativada' %></td>
+        <td class="actions">
+          <form method="post" action="/admin/empresa" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="company_id" value="<%= c.id %>"><input type="hidden" name="next" value="/admin"><button class="link" type="submit">Trabalhar nela</button></form>
+          <% if (!c.is_default) { %><form method="post" action="/admin/empresas/<%= c.id %>" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="default"><button class="link" type="submit">Tornar padrão</button></form><% } %>
+          <form method="post" action="/admin/empresas/<%= c.id %>" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="toggle"><button class="link" type="submit"><%= c.active ? 'Desativar' : 'Ativar' %></button></form>
+          <details class="inline-details"><summary>Renomear</summary>
+            <form method="post" action="/admin/empresas/<%= c.id %>" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="rename"><input type="text" name="name" value="<%= c.name %>" required maxlength="120"><button class="btn btn--sm" type="submit">Salvar</button></form>
+          </details>
+        </td>
+      </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>Nova empresa</h2>
+    <form method="post" action="/admin/empresas" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Nome <input name="name" required maxlength="120"></label>
+      <button class="btn" type="submit">Criar empresa</button>
+      <small>Depois de criar, clique em "Trabalhar nela" e configure a marca em Marca.</small>
+    </form>
+  </section>
+</div>
+<%- include('../partials/admin-foot') %>

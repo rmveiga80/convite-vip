@@ -14,7 +14,9 @@ O produto é white-label: a marca que o convidado vê é configurada no painel a
 | Textos padrão | título, mensagem principal e frase do presente, usados quando a campanha não define os seus |
 | Kit Adobe Fonts (opcional) | tipografia do convite |
 
-Sem logotipo enviado, o nome da marca é exibido em texto. Sem configuração, vale a paleta padrão abaixo.
+Sem logotipo enviado, o nome da marca é exibido em texto. Sem configuração, vale a paleta padrão abaixo. Cada empresa cadastrada tem a própria marca; a landing de uma campanha usa a marca da empresa dona da campanha.
+
+**Quiz com IA:** o botão "Gerar JSON para a IA" na página Marca exporta instruções, esquema e valores atuais; a IA entrevista o responsável e devolve um JSON que o painel importa e valida (cores em #RRGGBB, limites de texto), preenchendo o formulário para revisão antes de salvar.
 
 ## Paleta padrão
 

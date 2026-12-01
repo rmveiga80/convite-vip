@@ -55,10 +55,18 @@ export const CAMPAIGN_STATUS_LABEL = {
   rascunho: 'Rascunho', ativa: 'Ativa', encerrada: 'Encerrada', arquivada: 'Arquivada',
 };
 
-export async function defaultCampaign() {
-  return (await q.get("SELECT * FROM campaigns WHERE is_default = 1 AND status = 'ativa' LIMIT 1"))
-      || (await q.get("SELECT * FROM campaigns WHERE status = 'ativa' ORDER BY created_at DESC LIMIT 1"))
-      || (await q.get('SELECT * FROM campaigns ORDER BY created_at DESC LIMIT 1'))
+/** Campanha padrão da empresa (ou, sem empresa, da empresa padrão). */
+export async function defaultCampaign(companyId = null) {
+  let cid = companyId;
+  if (!cid) {
+    const dc = await q.get('SELECT id FROM companies WHERE is_default = 1 AND active = 1 ORDER BY id LIMIT 1');
+    cid = dc?.id || null;
+  }
+  const w = cid ? 'company_id = ? AND ' : '';
+  const p = cid ? [cid] : [];
+  return (await q.get(`SELECT * FROM campaigns WHERE ${w}is_default = 1 AND status = 'ativa' LIMIT 1`, ...p))
+      || (await q.get(`SELECT * FROM campaigns WHERE ${w}status = 'ativa' ORDER BY created_at DESC LIMIT 1`, ...p))
+      || (await q.get(`SELECT * FROM campaigns WHERE ${w}1 = 1 ORDER BY created_at DESC LIMIT 1`, ...p))
       || null;
 }
 

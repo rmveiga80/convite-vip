@@ -6,9 +6,18 @@ Acesso: `https://<seu-app>/admin` (ou `http://localhost:3800/admin` em testes).
 
 Se o painel abrir em `/admin/setup`, é o primeiro acesso: informe o token de configuração definido pela TI (`SETUP_TOKEN`), seu nome, e-mail e senha. A página se desativa depois do primeiro administrador criado.
 
+## Empresas
+
+O painel atende várias empresas. Cada uma tem a própria marca, campanhas, lotes, convites, convidados e usuários.
+
+- **Administrador** é global: ao entrar, escolhe com qual empresa vai trabalhar (se houver só uma, entra direto) e pode trocar a qualquer momento pelo seletor no cabeçalho. Em **Empresas** cria, renomeia, ativa/desativa e define a empresa **padrão** (a que responde na página inicial do site quando a URL não traz uma campanha).
+- **Operador** e **leitura** pertencem a uma empresa fixa e só veem os dados dela. Ao criar um desses usuários, escolha uma empresa já cadastrada ou marque "Empresa nova" para criá-la na hora.
+
 ## Marca
 
-Em **Marca** (perfil admin) ficam nome, razão social, canal do encarregado de dados, logotipo (versão para fundo escuro, até 400 KB), seis cores, textos padrão dos convites e o kit de fontes opcional. Tudo o que o convidado vê usa esses valores; as campanhas podem sobrescrever os textos.
+Em **Marca** (perfil admin) ficam nome, razão social, canal do encarregado de dados, logotipo (versão para fundo escuro, até 400 KB), seis cores, textos padrão dos convites e o kit de fontes opcional da empresa ativa. Tudo o que o convidado vê usa esses valores; as campanhas podem sobrescrever os textos.
+
+**Preencher com ajuda de uma IA:** clique em **Gerar JSON para a IA**; o arquivo traz instruções, o esquema dos campos e os valores atuais. Cole-o numa IA (ChatGPT, Claude, Gemini...), responda ao quiz que ela conduzir e copie o JSON final. De volta ao painel, clique em **Importar respostas**, cole o JSON e em **Preencher formulário**: os campos são validados e preenchidos para revisão. Nada é gravado até **Salvar marca**. O logotipo continua sendo enviado pelo campo de arquivo.
 
 ## Perfis
 

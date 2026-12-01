@@ -1,16 +1,18 @@
 <%- include('../partials/admin-head') %>
-<div class="pagehead"><h1>Usuários administrativos</h1></div>
+<div class="pagehead"><h1>Usuários</h1></div>
+<p class="muted">Administradores são globais e escolhem a empresa ao entrar. Operadores e leitura pertencem a uma empresa fixa. Esta lista mostra os administradores e os usuários de <b><%= company.name %></b>.</p>
 <div class="grid-2">
   <section class="panel">
     <h2>Equipe</h2>
     <table class="table table--compact">
-      <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th>Último acesso</th><th></th></tr></thead>
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Empresa</th><th>Ativo</th><th>Último acesso</th><th></th></tr></thead>
       <tbody>
       <% for (const u of rows) { %>
       <tr>
         <td><%= u.name %></td><td><%= u.email %></td>
         <td><form method="post" action="/admin/usuarios/<%= u.id %>" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="role">
           <select name="role" data-autosubmit <%= u.id === user.id ? 'disabled' : '' %>><% for (const rr of ['admin','operador','leitura']) { %><option value="<%= rr %>" <%= u.role === rr ? 'selected' : '' %>><%= rr %></option><% } %></select></form></td>
+        <td><small><%= u.role === 'admin' ? 'todas' : (u.company_name || '') %></small></td>
         <td><%= u.active ? 'sim' : 'não' %></td>
         <td><small><%= u.last_login_at ? util.fmtDate(u.last_login_at) : '—' %></small></td>
         <td class="actions">
@@ -29,12 +31,21 @@
   </section>
   <section class="panel">
     <h2>Novo usuário</h2>
-    <form method="post" action="/admin/usuarios" class="form">
+    <form method="post" action="/admin/usuarios" class="form" id="user-form">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <label>Nome <input name="name" required></label>
       <label>E-mail <input type="email" name="email" required></label>
       <label>Senha inicial <input type="password" name="password" required minlength="10"><small>Mínimo 10 caracteres com letras e números. Oriente a troca no primeiro acesso.</small></label>
-      <label>Perfil <select name="role"><option value="operador">operador — gera, envia, cancela e reemite convites</option><option value="leitura">leitura — só consulta e exporta</option><option value="admin">admin — tudo, inclusive usuários, auditoria e LGPD</option></select></label>
+      <label>Perfil <select name="role" id="user-role"><option value="operador">operador — gera, envia, cancela e reemite convites da empresa</option><option value="leitura">leitura — só consulta e exporta da empresa</option><option value="admin">admin — global: escolhe a empresa, gerencia usuários, empresas, marca e LGPD</option></select></label>
+      <fieldset class="fieldset" id="user-company">
+        <p class="fieldset__t">Empresa do usuário</p>
+        <label class="inline"><input type="radio" name="company_mode" value="existing" checked> Empresa já cadastrada</label>
+        <select name="company_id" id="user-company-id">
+          <% for (const c of companies) { %><option value="<%= c.id %>" <%= c.id === company.id ? 'selected' : '' %>><%= c.name %></option><% } %>
+        </select>
+        <label class="inline"><input type="radio" name="company_mode" value="new"> Empresa nova (ainda não cadastrada)</label>
+        <input type="text" name="new_company" id="user-new-company" placeholder="Nome da nova empresa" maxlength="120" disabled>
+      </fieldset>
       <button class="btn" type="submit">Criar usuário</button>
     </form>
   </section>

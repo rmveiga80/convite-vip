@@ -7,7 +7,7 @@ import { audit } from '../lib/audit.js';
 import { lookupPublic, redeem, InviteError } from '../lib/invites.js';
 import { signRedeemToken, verifyRedeemToken } from '../lib/codes.js';
 import { cleanStr, isEmail, normalizePhone, firstName, defaultCampaign, wrap } from '../lib/util.js';
-import { faviconSvg } from '../lib/brand.js';
+import { faviconSvg, getBrand } from '../lib/brand.js';
 
 const r = Router();
 
@@ -24,8 +24,14 @@ async function campaignFor(req) {
   return defaultCampaign();
 }
 
-function renderStepA(req, res, { campaign, error = null, code = '', status = 200 }) {
-  res.status(status).render('public/index', { title: 'Resgate seu convite', campaign, error, code });
+/** Marca da empresa dona da campanha (ou a da empresa padrão). */
+async function brandFor(res, campaign) {
+  const cid = campaign?.company_id ?? null;
+  return cid ? getBrand(cid) : res.locals.brand;
+}
+
+async function renderStepA(req, res, { campaign, error = null, code = '', status = 200 }) {
+  res.status(status).render('public/index', { title: 'Resgate seu convite', campaign, error, code, brand: await brandFor(res, campaign) });
 }
 
 async function tooMany(req, res) {
@@ -58,15 +64,16 @@ r.post(['/resgatar', '/c/:slug/resgatar'], globalBrake, redeemLimiter, wrap(asyn
   }
   const token = signRedeemToken(result.row.id);
   await audit({ actorType: 'publico', action: 'resgate.codigo_validado', entity: 'code', entityId: result.row.id, ip: req.ip });
-  res.render('public/register', { title: 'Confirme seus dados', campaign: result.row, code: result.code, token, values: {}, errors: {}, firstName: firstName(result.row.recipient_name) });
+  res.render('public/register', { title: 'Confirme seus dados', campaign: result.row, code: result.code, token, values: {}, errors: {}, firstName: firstName(result.row.recipient_name), brand: await brandFor(res, result.row) });
 }));
 
 // Etapa B --------------------------------------------------------------------
 r.post('/confirmar', globalBrake, wrap(async (req, res) => {
   const codeId = verifyRedeemToken(req.body.token);
   if (!codeId) return res.status(400).render('public/message', { title: 'Sessão expirada', kind: 'erro', heading: 'Sessão expirada', text: 'O tempo para concluir o cadastro terminou. Informe o código novamente.', campaign: await defaultCampaign() });
-  const row = await q.get(`SELECT c.*, cp.name AS campaign_name, cp.headline, cp.message, cp.theme, cp.cover_image, cp.slug AS campaign_slug FROM codes c JOIN campaigns cp ON cp.id = c.campaign_id WHERE c.id = ?`, codeId);
+  const row = await q.get(`SELECT c.*, cp.name AS campaign_name, cp.headline, cp.message, cp.theme, cp.cover_image, cp.slug AS campaign_slug, cp.company_id FROM codes c JOIN campaigns cp ON cp.id = c.campaign_id WHERE c.id = ?`, codeId);
   if (!row) return res.redirect('/');
+  const brand = await brandFor(res, row);
 
   const values = {
     full_name: cleanStr(req.body.full_name, 120),
@@ -85,14 +92,14 @@ r.post('/confirmar', globalBrake, wrap(async (req, res) => {
   if (req.body.website) errors.consent = 'Requisição inválida.';
 
   if (Object.keys(errors).length) {
-    return res.status(422).render('public/register', { title: 'Confirme seus dados', campaign: row, code: null, token: req.body.token, values, errors, firstName: firstName(row.recipient_name) });
+    return res.status(422).render('public/register', { title: 'Confirme seus dados', campaign: row, code: null, token: req.body.token, values, errors, firstName: firstName(row.recipient_name), brand });
   }
   try {
     await redeem({ codeId, fullName: values.full_name, email: values.email, phone, companionName: row.seats > 1 ? values.companion_name : '', ip: req.ip, userAgent: req.headers['user-agent'], consentVersion: config.privacyPolicyVersion });
   } catch (e) {
     if (e instanceof InviteError) {
       const reason = REASONS[e.code] || REASONS.cancelado;
-      return res.status(409).render('public/message', { title: reason.heading, kind: 'erro', heading: reason.heading, text: reason.text, campaign: row });
+      return res.status(409).render('public/message', { title: reason.heading, kind: 'erro', heading: reason.heading, text: reason.text, campaign: row, brand });
     }
     throw e;
   }
@@ -102,11 +109,11 @@ r.post('/confirmar', globalBrake, wrap(async (req, res) => {
 
 r.get('/confirmado', wrap(async (req, res) => {
   const codeId = verifyRedeemToken(req.query.t);
-  const row = codeId && await q.get(`SELECT c.*, cp.name AS campaign_name, cp.theme, cp.cover_image, cp.slug AS campaign_slug, g.full_name AS guest_name,
+  const row = codeId && await q.get(`SELECT c.*, cp.name AS campaign_name, cp.theme, cp.cover_image, cp.slug AS campaign_slug, cp.company_id, cp.reveal_details, cp.event_date, cp.event_time, cp.event_location, g.full_name AS guest_name,
       (SELECT full_name FROM companions WHERE guest_id = g.id ORDER BY id LIMIT 1) AS companion_name
       FROM codes c JOIN campaigns cp ON cp.id = c.campaign_id LEFT JOIN guests g ON g.code_id = c.id WHERE c.id = ? AND c.status = 'resgatado'`, codeId);
   if (!row) return res.redirect('/');
-  res.render('public/confirmed', { title: 'Convite confirmado', campaign: row, guestName: row.guest_name, companionName: row.companion_name });
+  res.render('public/confirmed', { title: 'Convite confirmado', campaign: row, guestName: row.guest_name, companionName: row.companion_name, brand: await brandFor(res, row) });
 }));
 
 r.get('/privacidade', wrap(async (req, res) => {

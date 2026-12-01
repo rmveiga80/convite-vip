@@ -4,6 +4,7 @@ import { config, ROOT } from './config.js';
 import { initDb, closeDb } from './db.js';
 import { loadUser, purgeExpiredSessions } from './lib/auth.js';
 import { getBrand, DEFAULT_BRAND, brandCss, placeholderLogo } from './lib/brand.js';
+import { defaultCompany } from './lib/companies.js';
 import { purge as purgeRate } from './lib/ratelimit.js';
 import * as util from './lib/util.js';
 import publicRoutes from './routes/public.js';
@@ -63,7 +64,12 @@ app.use(util.wrap(async (req, res, next) => {
   next();
 }));
 app.use(loadUser);
-app.use(util.wrap(async (req, res, next) => { res.locals.brand = await getBrand(); next(); }));
+app.use(util.wrap(async (req, res, next) => {
+  // Marca da empresa ativa (painel) ou da empresa padrão (público); rotas públicas de campanha sobrescrevem.
+  const dc = req.companyId ? null : await defaultCompany();
+  res.locals.brand = await getBrand(req.companyId || dc?.id || null);
+  next();
+}));
 // Manutenção oportunista (compatível com serverless): a cada ~200 requisições,
 // remove sessões expiradas e eventos de rate limit antigos.
 let tick = 0;

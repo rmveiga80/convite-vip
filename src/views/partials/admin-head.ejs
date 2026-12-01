@@ -11,7 +11,7 @@
 <style><%- brand.css %></style>
 </head>
 <body class="admin">
-<% const nav = [['/admin','Painel'],['/admin/campanhas','Campanhas'],['/admin/lotes','Lotes'],['/admin/convites','Convites'],['/admin/convidados','Convidados']]; if (user && user.role === 'admin') { nav.push(['/admin/usuarios','Usuários'],['/admin/marca','Marca'],['/admin/auditoria','Auditoria']); } %>
+<% const nav = [['/admin','Painel'],['/admin/campanhas','Campanhas'],['/admin/lotes','Lotes'],['/admin/convites','Convites'],['/admin/convidados','Convidados']]; if (user && user.role === 'admin') { nav.push(['/admin/usuarios','Usuários'],['/admin/empresas','Empresas'],['/admin/marca','Marca'],['/admin/auditoria','Auditoria']); } %>
 <header class="top">
   <div class="top__in">
     <a class="top__brand" href="/admin"><img src="<%= brand.logo %>" alt="<%= brand.name %>" height="28"><span><%= brand.product_name %></span></a>
@@ -19,6 +19,12 @@
       <% for (const [href, label] of nav) { %><a href="<%= href %>" class="<%= (href === '/admin' ? path === '/' : path.startsWith(href.replace('/admin',''))) ? 'is-active' : '' %>"><%= label %></a><% } %>
     </nav>
     <div class="top__user">
+      <% if (company) { %>
+        <% if (user.role === 'admin' && companies.length > 1) { %>
+        <form method="post" action="/admin/empresa" class="inline-form top__company"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="next" value="/admin">
+          <select name="company_id" data-autosubmit aria-label="Empresa ativa"><% for (const c of companies) { if (!c.active) continue; %><option value="<%= c.id %>" <%= c.id === company.id ? 'selected' : '' %>><%= c.name %></option><% } %></select></form>
+        <% } else { %><span class="top__company"><%= company.name %></span><% } %>
+      <% } %>
       <span><%= user.name %> · <%= user.role %></span>
       <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link" type="submit">Sair</button></form>
     </div>

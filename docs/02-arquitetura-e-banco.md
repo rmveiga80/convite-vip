@@ -50,8 +50,9 @@ Front end e back end vivem no mesmo processo (renderização no servidor). Não 
 ## 3. Estrutura do banco de dados
 
 ```
-admin_users ──< sessions
-campaigns ──< batches ──< codes ──1 guests ──< companions
+companies ──< company_settings
+companies ──< admin_users (operador/leitura) ──< sessions
+companies ──< campaigns ──< batches ──< codes ──1 guests ──< companions
                              │
 codes.replaces_id / replaced_by_id (auto-relacionamento: reemissão)
 audit_log (actor, action, entity, entity_id, details, ip)
@@ -60,14 +61,16 @@ rate_events (bucket, key, created_at)
 
 | Tabela | Campos principais | Observações |
 |---|---|---|
-| `admin_users` | name, email (único), password_hash (scrypt), role (admin/operador/leitura), active, last_login_at | |
-| `sessions` | id (aleatório 256 bits), user_id, csrf, ip, user_agent, expires_at | Sessões revogáveis no servidor |
-| `campaigns` | slug (único), name, description, headline, message, theme, cover_image, event_date/time/location, reveal_details, seats_per_code, total_invites, redeem_deadline, status (rascunho/ativa/encerrada/arquivada), is_default | Data/local opcionais e ocultos até `reveal_details=1` |
+| `companies` | slug (único), name, is_default, active | Uma linha por empresa (multiempresa) |
+| `company_settings` | company_id + key (chave composta), value | Marca da empresa: nome, razão social, DPO, logotipo (data URL), cores, textos, kit de fontes |
+| `admin_users` | name, email (único), password_hash (scrypt), role (admin/operador/leitura), company_id (nulo para admin), active, last_login_at | Admin é global; demais pertencem a uma empresa |
+| `sessions` | id (aleatório 256 bits), user_id, company_id (empresa ativa), csrf, ip, user_agent, expires_at | Sessões revogáveis no servidor |
+| `campaigns` | company_id, slug (único), name, description, headline, message, gift_text, theme, cover_image, event_date/time/location, reveal_details, seats_per_code, total_invites, redeem_deadline, status (rascunho/ativa/encerrada/arquivada), is_default | Data/local opcionais e ocultos até `reveal_details=1` |
 | `batches` | campaign_id, name, description, quantity, created_by | |
 | `codes` | campaign_id, batch_id, **code_hash** (HMAC-SHA256, único), **code_enc** (AES-256-GCM), code_hint (`HC-XXXX-••••`), seats, recipient_name, company, sales_rep, sent_at, notes, status (disponivel/enviado/resgatado/cancelado/reemitido), redeemed_at, cancelled_at, cancel_reason, replaces_id, replaced_by_id, created_by | O código em claro nunca é gravado |
 | `guests` | code_id (único), campaign_id, full_name, email, phone, consent_at, consent_version, consent_ip, user_agent | Um convidado por código |
 | `companions` | guest_id, full_name | Preparado para mais de um acompanhante |
-| `audit_log` | actor_type (admin/publico/sistema), actor_id, actor_label, action, entity, entity_id, details (JSON), ip, created_at | Imutável por aplicação (sem rota de edição) |
+| `audit_log` | company_id, actor_type (admin/publico/sistema), actor_id, actor_label, action, entity, entity_id, details (JSON), ip, created_at | Imutável por aplicação (sem rota de edição) |
 | `rate_events` | bucket, key, created_at | Limpeza automática a cada 10 min (>24h) |
 
 Máquina de estados do código:

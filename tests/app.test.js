@@ -20,12 +20,13 @@ process.env.SETUP_TOKEN = 'token-de-setup-para-testes';
 
 const { default: app } = await import('../src/server.js');
 const { q, closeDb, driver } = await import('../src/db.js');
+const { createCompany } = await import('../src/lib/companies.js');
 const { generateCode, normalizeCode, hashCode, encryptCode, decryptCode, signRedeemToken, verifyRedeemToken } = await import('../src/lib/codes.js');
 const { createUser, hashPassword, verifyPassword } = await import('../src/lib/auth.js');
 const { config } = await import('../src/config.js');
 const inv = await import('../src/lib/invites.js');
 
-let server, base, campaignId, batch, adminId;
+let server, base, campaignId, batch, adminId, companyId;
 const form = (obj) => new URLSearchParams(obj).toString();
 async function post(url, body, headers = {}) {
   return fetch(base + url, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: form(body) });
@@ -41,7 +42,7 @@ async function csrfFor(cookie) {
 }
 
 before(async () => {
-  if (driver === 'postgres') for (const t of ['companions', 'guests', 'codes', 'batches', 'campaigns', 'audit_log', 'sessions', 'rate_events', 'admin_users', 'settings']) await q.run(`DELETE FROM ${t}`);
+  if (driver === 'postgres') for (const t of ['companions', 'guests', 'codes', 'batches', 'campaigns', 'audit_log', 'sessions', 'rate_events', 'admin_users', 'company_settings', 'companies']) await q.run(`DELETE FROM ${t}`);
   await new Promise((r) => { server = app.listen(0, '127.0.0.1', r); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -53,15 +54,17 @@ test('setup inicial cria o primeiro admin uma única vez', async () => {
   assert.equal(page.status, 200);
   const redir = await fetch(base + '/admin/login', { redirect: 'manual' });
   assert.equal(redir.headers.get('location'), '/admin/setup');
-  const bad = await post('/admin/setup', { token: 'errado', name: 'Admin', email: 'admin@test.local', password: 'SenhaForte123' });
+  const bad = await post('/admin/setup', { token: 'errado', company: 'Empresa Teste', name: 'Admin', email: 'admin@test.local', password: 'SenhaForte123' });
   assert.equal(bad.status, 403);
-  const ok = await post('/admin/setup', { token: 'token-de-setup-para-testes', name: 'Admin', email: 'admin@test.local', password: 'SenhaForte123' });
+  const ok = await post('/admin/setup', { token: 'token-de-setup-para-testes', company: 'Empresa Teste', name: 'Admin', email: 'admin@test.local', password: 'SenhaForte123' });
   assert.equal(ok.status, 200);
   adminId = (await q.get('SELECT id FROM admin_users WHERE email = ?', 'admin@test.local')).id;
   assert.ok(adminId);
   assert.equal((await fetch(base + '/admin/setup')).status, 404);
-  await createUser({ name: 'Leitura', email: 'leitura@test.local', password: 'SenhaForte123', role: 'leitura' });
-  campaignId = Number((await q.run("INSERT INTO campaigns (slug, name, status, is_default, seats_per_code) VALUES ('teste', 'Campanha Teste', 'ativa', 1, 2)")).lastInsertRowid);
+  companyId = (await q.get('SELECT id FROM companies ORDER BY id LIMIT 1')).id;
+  assert.equal((await q.get('SELECT name FROM companies WHERE id = ?', companyId)).name, 'Empresa Teste');
+  await createUser({ name: 'Leitura', email: 'leitura@test.local', password: 'SenhaForte123', role: 'leitura', companyId });
+  campaignId = Number((await q.run("INSERT INTO campaigns (company_id, slug, name, status, is_default, seats_per_code) VALUES (?, 'teste', 'Campanha Teste', 'ativa', 1, 2)", companyId)).lastInsertRowid);
   batch = await inv.createBatch({ campaignId, name: 'Lote teste', quantity: 6, seats: 2, recipients: [{ recipient_name: 'Fulano de Tal', company: 'Empresa X', sales_rep: 'Rep Y' }], createdBy: adminId, ip: '127.0.0.1' });
 });
 
@@ -134,7 +137,7 @@ test('reemissão preserva histórico e invalida o antigo', async () => {
   assert.ok((await inv.codeHistory(old.id)).some((h) => h.action === 'convite.reemitido'));
 });
 test('código de uma campanha não é aceito na landing de outra', async () => {
-  await q.run("INSERT INTO campaigns (slug, name, status) VALUES ('outra', 'Outra', 'ativa')");
+  await q.run("INSERT INTO campaigns (company_id, slug, name, status) VALUES (?, 'outra', 'Outra', 'ativa')", companyId);
   assert.equal((await inv.lookupPublic(batch.codes[4].code, { campaignSlug: 'outra' })).reason, 'inexistente');
   assert.equal((await inv.lookupPublic(batch.codes[4].code, { campaignSlug: 'teste' })).ok, true);
 });
@@ -215,7 +218,7 @@ test('mutações sem CSRF são rejeitadas', async () => {
 test('todas as páginas do painel renderizam para admin', async () => {
   const cookie = await login();
   const pages = ['/admin', '/admin/campanhas', `/admin/campanhas/${campaignId}`, '/admin/campanhas/nova', '/admin/lotes', '/admin/lotes/novo', `/admin/lotes/${batch.batchId}`,
-    '/admin/convites', '/admin/convites?q=Fulano', `/admin/convites/${batch.codes[0].id}`, '/admin/convidados', '/admin/usuarios', '/admin/auditoria',
+    '/admin/convites', '/admin/convites?q=Fulano', `/admin/convites/${batch.codes[0].id}`, '/admin/convidados', '/admin/usuarios', '/admin/auditoria', '/admin/empresa', '/admin/empresas', '/admin/marca', '/admin/marca/quiz.json',
     `/admin/convites/${batch.codes[0].id}/arte`, `/admin/campanhas/${campaignId}/matriz`, '/admin/exportar.csv', '/admin/exportar.csv?tipo=convidados', `/admin/lotes/${batch.batchId}/codigos.csv`, '/admin/backup'];
   for (const p of pages) {
     const r = await fetch(base + p, { headers: { cookie } });
@@ -296,6 +299,48 @@ test('marca configurável: nome, cores e logotipo aplicados na landing, no paine
   const favicon = await fetch(base + '/brand/favicon.svg');
   assert.equal(favicon.headers.get('content-type').split(';')[0], 'image/svg+xml');
   assert.ok(!landing.includes('Sua Empresa') && !art.includes('Sua Empresa'), 'nome padrão substituído');
+});
+test('multiempresa: admin troca de empresa, dados ficam isolados, operador fica preso à sua empresa', async () => {
+  const cookie = await login();
+  const csrf = await csrfFor(cookie);
+  // cria a segunda empresa pela tela de escolha e passa a trabalhar nela
+  const sel = await post('/admin/empresa', { _csrf: csrf, new_company: 'Outra Empresa', next: '/admin' }, { cookie });
+  assert.equal(sel.status, 302);
+  const other = await q.get('SELECT * FROM companies WHERE name = ?', 'Outra Empresa');
+  assert.ok(other);
+  // na outra empresa não aparecem campanhas nem convites da primeira
+  const camps = await (await fetch(base + '/admin/campanhas', { headers: { cookie } })).text();
+  assert.ok(!camps.includes('Campanha Teste'));
+  assert.equal((await fetch(base + `/admin/convites/${batch.codes[0].id}`, { headers: { cookie } })).status, 404);
+  // marca da outra empresa é independente
+  await post('/admin/marca', { _csrf: csrf, name: 'Outra Marca', color_accent: '#112233' }, { cookie });
+  const panel = await (await fetch(base + '/admin', { headers: { cookie } })).text();
+  assert.ok(panel.includes('--ouro:#112233'));
+  // usuário operador criado para uma empresa nova fica preso a ela
+  const nu = await post('/admin/usuarios', { _csrf: csrf, name: 'Op', email: 'op@test.local', password: 'SenhaForte123', role: 'operador', company_mode: 'new', new_company: 'Terceira Empresa' }, { cookie });
+  assert.equal(nu.status, 302);
+  const third = await q.get('SELECT * FROM companies WHERE name = ?', 'Terceira Empresa');
+  const op = await q.get('SELECT * FROM admin_users WHERE email = ?', 'op@test.local');
+  assert.equal(op.company_id, third.id);
+  const opCookie = await login('op@test.local');
+  const opHome = await fetch(base + '/admin', { headers: { cookie: opCookie }, redirect: 'manual' });
+  assert.equal(opHome.status, 200); // já entra na própria empresa, sem tela de escolha
+  const opSwitch = await fetch(base + '/admin/empresa', { headers: { cookie: opCookie }, redirect: 'manual' });
+  assert.equal(opSwitch.status, 302); // não escolhe empresa
+  // volta à primeira empresa: campanhas reaparecem; landing da campanha usa a marca da própria empresa
+  await post('/admin/empresa', { _csrf: csrf, company_id: companyId, next: '/admin' }, { cookie });
+  const camps2 = await (await fetch(base + '/admin/campanhas', { headers: { cookie } })).text();
+  assert.ok(camps2.includes('Campanha Teste'));
+  const landing = await (await fetch(base + '/c/teste')).text();
+  assert.ok(!landing.includes('--ouro:#112233'));
+  // quiz JSON e validação de respostas
+  const quiz = await (await fetch(base + '/admin/marca/quiz.json', { headers: { cookie } })).json();
+  assert.equal(quiz.formato, 'convite-vip/brand-quiz/v1');
+  assert.ok(quiz.schema.color_bg && quiz.instrucoes_para_a_ia.length);
+  const val = await (await post('/admin/marca/validar', { _csrf: csrf, json: JSON.stringify({ name: 'Marca IA', color_bg: '#101010', color_text: 'preto' }) }, { cookie })).json();
+  assert.equal(val.values.name, 'Marca IA');
+  assert.equal(val.values.color_bg, '#101010');
+  assert.ok(val.errors.color_text);
 });
 test('rate limit de login', async () => {
   let last;

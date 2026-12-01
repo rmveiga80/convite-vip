@@ -29,3 +29,50 @@ document.querySelectorAll('[data-autosubmit]').forEach(function (el) {
     var r = new FileReader(); r.onload = function () { data.value = r.result; prev.src = r.result; }; r.readAsDataURL(f);
   });
 })();
+
+// Usuários: campo de empresa só para operador/leitura; nova empresa habilita o nome
+(function () {
+  var form = document.getElementById('user-form');
+  if (!form) return;
+  var role = document.getElementById('user-role'), box = document.getElementById('user-company');
+  var sel = document.getElementById('user-company-id'), nw = document.getElementById('user-new-company');
+  function sync() {
+    box.hidden = role.value === 'admin';
+    var mode = form.querySelector('input[name=company_mode]:checked').value;
+    sel.disabled = mode !== 'existing'; nw.disabled = mode !== 'new'; nw.required = mode === 'new';
+  }
+  role.addEventListener('change', sync);
+  form.querySelectorAll('input[name=company_mode]').forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+})();
+
+// Marca: importar respostas da IA (valida no servidor e preenche o formulário para revisão)
+(function () {
+  var form = document.getElementById('brand-form');
+  if (!form) return;
+  var toggle = document.getElementById('import-toggle'), box = document.getElementById('import-box');
+  var apply = document.getElementById('import-apply'), ta = document.getElementById('import-json'), status = document.getElementById('import-status');
+  if (!toggle || !box) return;
+  toggle.addEventListener('click', function () { box.hidden = !box.hidden; if (!box.hidden) ta.focus(); });
+  apply.addEventListener('click', function () {
+    status.textContent = 'Validando...';
+    var text = ta.value.trim();
+    var m = text.match(/\{[\s\S]*\}/); if (m) text = m[0]; // aceita JSON dentro de bloco de código
+    fetch('/admin/marca/validar', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'json=' + encodeURIComponent(text) + '&_csrf=' + encodeURIComponent(form.dataset.csrf) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.error) { status.textContent = res.error; return; }
+        var n = 0;
+        Object.keys(res.values || {}).forEach(function (k) {
+          var el = form.querySelector('[name="' + k + '"]'); if (!el || k === 'logo') return;
+          el.value = res.values[k]; n++;
+          var picker = form.querySelector('[data-sync="' + k + '"]'); if (picker && /^#[0-9A-Fa-f]{6}$/.test(res.values[k])) picker.value = res.values[k];
+        });
+        form.querySelectorAll('.palette-preview .sw').forEach(function (sw) { var inp = form.querySelector('[data-hex="' + sw.dataset.k + '"]'); if (inp) sw.style.background = inp.value; });
+        var errs = Object.keys(res.errors || {});
+        status.textContent = n + ' campo(s) preenchido(s).' + (errs.length ? ' Revise: ' + errs.map(function (k) { return k + ' (' + res.errors[k] + ')'; }).join('; ') : ' Revise e clique em Salvar marca.');
+        form.scrollIntoView({ behavior: 'smooth' });
+      })
+      .catch(function () { status.textContent = 'Não foi possível validar o JSON.'; });
+  });
+})();

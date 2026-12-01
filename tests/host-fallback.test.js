@@ -13,7 +13,8 @@ let server; const base = await new Promise((r) => { server = app.listen(0, '127.
 after(async () => { server.close(); await closeDb(); fs.rmSync(tmp, { recursive: true, force: true }); });
 test('sem BASE_URL/PUBLIC_HOST, arte e CSV usam o host da requisição', async () => {
   const adminId = await createUser({ name: 'A', email: 'a@t.local', password: 'SenhaForte123', role: 'admin' });
-  const cid = Number((await q.run("INSERT INTO campaigns (slug, name, status, is_default) VALUES ('ed', 'Ed', 'ativa', 1)")).lastInsertRowid);
+  const co = (await q.get('SELECT id FROM companies ORDER BY id LIMIT 1')).id;
+  const cid = Number((await q.run("INSERT INTO campaigns (company_id, slug, name, status, is_default) VALUES (?, 'ed', 'Ed', 'ativa', 1)", co)).lastInsertRowid);
   const b = await inv.createBatch({ campaignId: cid, name: 'L', quantity: 1, seats: 2, recipients: [], createdBy: adminId, ip: '1' });
   const login = await fetch(base + '/admin/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=a%40t.local&password=SenhaForte123' });
   const cookie = login.headers.get('set-cookie').split(';')[0];

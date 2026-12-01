@@ -3,6 +3,7 @@
 import { initDb, q, closeDb } from '../src/db.js';
 import { createUser } from '../src/lib/auth.js';
 import { saveBrand } from '../src/lib/brand.js';
+import { createCompany } from '../src/lib/companies.js';
 import { createBatch, redeem, markSent, cancelCode, reissueCode } from '../src/lib/invites.js';
 import { config } from '../src/config.js';
 
@@ -11,10 +12,13 @@ if (config.isProd && !force) { console.error('Seed bloqueado em produção (use 
 await initDb();
 if ((await q.get('SELECT 1 AS x FROM campaigns LIMIT 1')) && !force) { console.error('Banco já possui campanhas. Use --force para apagar e recriar os dados de demonstração.'); await closeDb(); process.exit(1); }
 
-if (force) for (const t of ['companions', 'guests', 'codes', 'batches', 'campaigns', 'audit_log', 'sessions', 'rate_events', 'admin_users', 'settings']) await q.run(`DELETE FROM ${t}`);
+if (force) for (const t of ['companions', 'guests', 'codes', 'batches', 'campaigns', 'audit_log', 'sessions', 'rate_events', 'admin_users', 'company_settings', 'companies']) await q.run(`DELETE FROM ${t}`);
 
-// Marca de demonstração -------------------------------------------------------
-await saveBrand({ name: 'Empresa Exemplo', legal_name: 'Empresa Exemplo Ltda.', product_name: 'Convite VIP', dpo_contact: 'privacidade@exemplo.com.br' });
+// Empresas e marca de demonstração ----------------------------------------------
+const companyId = await createCompany({ name: 'Empresa Exemplo' });
+await saveBrand(companyId, { legal_name: 'Empresa Exemplo Ltda.', product_name: 'Convite VIP', dpo_contact: 'privacidade@exemplo.com.br' });
+const company2 = await createCompany({ name: 'Segunda Empresa' });
+await saveBrand(company2, { color_primary: '#2B1B3D', color_primary_light: '#3E2A57', color_accent: '#D9A441', color_accent_light: '#F0D28A', default_headline: 'Um brinde a você.' });
 
 // Usuários administrativos ----------------------------------------------------
 const DEMO = {
@@ -23,16 +27,16 @@ const DEMO = {
   leitura: { name: 'Leitura Demo', email: 'leitura@exemplo.test', password: 'Demo2026!segura' },
 };
 const adminId = await createUser({ ...DEMO.admin, role: 'admin' });
-await createUser({ ...DEMO.operador, role: 'operador' });
-await createUser({ ...DEMO.leitura, role: 'leitura' });
+await createUser({ ...DEMO.operador, role: 'operador', companyId });
+await createUser({ ...DEMO.leitura, role: 'leitura', companyId });
 
 // Campanhas -------------------------------------------------------------------
-const feij = await q.run(`INSERT INTO campaigns (slug, name, description, headline, message, gift_text, theme, seats_per_code, total_invites, status, is_default)
-  VALUES ('feijoada', 'Feijoada de Confraternização', 'Primeira edição. Local e data a confirmar.', 'Uma experiência especial para você.',
+const feij = await q.run(`INSERT INTO campaigns (company_id, slug, name, description, headline, message, gift_text, theme, seats_per_code, total_invites, status, is_default)
+  VALUES (${companyId}, 'feijoada', 'Feijoada de Confraternização', 'Primeira edição. Local e data a confirmar.', 'Uma experiência especial para você.',
   'A Empresa Exemplo tem o prazer de presentear você com um par de convites para uma experiência especial, celebrando a gastronomia, a música e a boa companhia.',
   'Você e um acompanhante serão nossos convidados para uma feijoada especial.', 'carioca', 2, 100, 'ativa', 1)`);
 const feijId = Number(feij.lastInsertRowid);
-const jant = await q.run(`INSERT INTO campaigns (slug, name, description, headline, theme, seats_per_code, status) VALUES ('jantar', 'Jantar de Fim de Ano', 'Edição futura (rascunho).', 'Um jantar para celebrar com você.', 'jantar', 2, 'rascunho')`);
+const jant = await q.run(`INSERT INTO campaigns (company_id, slug, name, description, headline, theme, seats_per_code, status) VALUES (${companyId}, 'jantar', 'Jantar de Fim de Ano', 'Edição futura (rascunho).', 'Um jantar para celebrar com você.', 'jantar', 2, 'rascunho')`);
 const jantId = Number(jant.lastInsertRowid);
 
 // Lotes e códigos (destinatários fictícios) ------------------------------------
@@ -70,7 +74,9 @@ for (const [i, [fullName, email, phone, companionName]] of guests.entries()) {
 await cancelCode(c[9].id, 'Cliente não faz mais parte da carteira', actor);
 const re = await reissueCode(c[10].id, 'Convidado informou que perdeu o código', actor);
 
-console.log('Dados de demonstração criados.');
+await q.run(`INSERT INTO campaigns (company_id, slug, name, headline, theme, seats_per_code, status, is_default) VALUES (?, 'brinde', 'Brinde de Fim de Ano', 'Um brinde a você.', 'jantar', 2, 'ativa', 1)`, company2);
+
+console.log('Dados de demonstração criados (2 empresas).');
 console.log('');
 console.log('Usuários (senha para todos: ' + DEMO.admin.password + ')');
 for (const u of Object.values(DEMO)) console.log('  ' + u.email);
