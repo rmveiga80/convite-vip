@@ -206,6 +206,15 @@ async function applyMigrations(hasColumn, exec) {
   for (const m of MIGRATIONS) if (!(await hasColumn(m.table, m.column))) await exec(`ALTER TABLE ${m.table} ADD COLUMN ${m.column} ${m.ddl}`);
 }
 
+/** Postgres: acrescenta RETURNING id às inserções em tabelas com id serial (para lastInsertRowid). */
+export function withReturning(sql) {
+  const m = /^\s*INSERT\s+INTO\s+([a-z_]+)/i.exec(sql);
+  if (!m || /RETURNING/i.test(sql)) return sql;
+  const t = TABLES[m[1].toLowerCase()];
+  if (!t || t.pk) return sql; // tabela desconhecida ou com chave primária própria (sem coluna id)
+  return `${sql} RETURNING id`;
+}
+
 // ---------------------------------------------------------------------------
 let impl;
 
@@ -256,12 +265,11 @@ async function initPostgres() {
   for (const ddl of schemaFor('postgres')) await pool.query(ddl);
   await applyMigrations(async (t, c) => (await pool.query('SELECT 1 FROM information_schema.columns WHERE table_name = $1 AND column_name = $2', [t, c])).rowCount > 0, async (ddl) => { await pool.query(ddl); });
   const conn = () => als.getStore() || pool;
-  const isInsert = (sql) => /^\s*INSERT\b/i.test(sql) && !/RETURNING/i.test(sql);
   return {
     get: async (sql, p) => (await conn().query(sql, p)).rows[0],
     all: async (sql, p) => (await conn().query(sql, p)).rows,
     run: async (sql, p) => {
-      const r = await conn().query(isInsert(sql) ? `${sql} RETURNING id` : sql, p);
+      const r = await conn().query(withReturning(sql), p);
       return { lastInsertRowid: Number(r.rows?.[0]?.id ?? 0), changes: Number(r.rowCount || 0) };
     },
     transaction: async (fn) => {
