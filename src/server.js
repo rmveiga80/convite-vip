@@ -9,9 +9,15 @@ import * as util from './lib/util.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
 
-await initDb();
-
 const app = express();
+
+// Banco inicializado sob demanda (serverless): se a conexão falhar, as rotas respondem 503
+// com a causa, em vez de a função morrer na carga do módulo.
+let dbError = null;
+async function ensureDb() {
+  try { await initDb(); dbError = null; } catch (e) { dbError = e; throw e; }
+}
+const dbReady = ensureDb().catch(() => {});
 app.disable('x-powered-by');
 if (config.trustProxy) app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
@@ -45,6 +51,16 @@ app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(express.json({ limit: '64kb' }));
 app.use(express.static(path.join(ROOT, 'public'), { maxAge: config.isProd ? '7d' : 0, etag: true }));
 
+app.use(util.wrap(async (req, res, next) => {
+  await dbReady;
+  if (dbError) { try { await ensureDb(); } catch {} }
+  if (dbError) {
+    const detail = String(dbError.message || dbError).replace(/postgres(ql)?:\/\/[^\s]+/g, '[DATABASE_URL]');
+    if (req.path === '/saude') return res.status(503).json({ ok: false, db: config.db.driver, error: detail });
+    return res.status(503).type('text/plain').send(`Serviço temporariamente indisponível: falha ao conectar ao banco de dados.\n${config.isProd ? 'Verifique as variáveis de ambiente (DATABASE_URL) e consulte /saude.' : detail}`);
+  }
+  next();
+}));
 app.use(loadUser);
 app.use(util.wrap(async (req, res, next) => { res.locals.brand = await getBrand(); next(); }));
 // Manutenção oportunista (compatível com serverless): a cada ~200 requisições,
