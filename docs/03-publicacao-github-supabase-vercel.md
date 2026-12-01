@@ -51,7 +51,7 @@ Substitua `<SENHA>` pela senha do banco. Essa URI é a variável `DATABASE_URL`.
 ## 3. Vercel
 
 1. vercel.com → **Add New → Project** → **Import** o repositório `convite-vip` do GitHub.
-2. Em **Framework Preset** deixe **Other**. Build, install e a região da função (`gru1`, São Paulo, a mesma do banco) já estão no `vercel.json`.
+2. Em **Framework Preset** deixe **Other**. Build e install já estão no `vercel.json`, assim como a região da função (`regions`): use a mesma região do banco Supabase, por exemplo `gru1` para São Paulo (`sa-east-1`) ou `pdx1` para Oregon (`us-west-2`).
 3. Em **Environment Variables**, adicione (todas para Production e Preview):
 
 | Variável | Valor |
