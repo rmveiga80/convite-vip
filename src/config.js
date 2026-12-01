@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '..');
 const ENV_FILE = path.join(ROOT, '.env');
-const isProd = (process.env.NODE_ENV || 'development') === 'production';
+// Em serverless (Vercel) o ambiente é sempre tratado como produção, mesmo que NODE_ENV não chegue ao runtime.
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const isProd = (process.env.NODE_ENV || 'development') === 'production' || isServerless;
 
 function parseEnv(text) {
   const out = {};
@@ -28,7 +30,7 @@ function parseEnv(text) {
 function ensureDevEnvFile() {
   if (isProd || fs.existsSync(ENV_FILE)) return;
   const rnd = () => crypto.randomBytes(32).toString('hex');
-  fs.writeFileSync(ENV_FILE, `# Gerado automaticamente em ${new Date().toISOString()} para DESENVOLVIMENTO.
+  try { fs.writeFileSync(ENV_FILE, `# Gerado automaticamente em ${new Date().toISOString()} para DESENVOLVIMENTO.
 # Em produção (Vercel) estas variáveis são cadastradas no painel; nunca envie este arquivo.
 # BRAND_NAME=Sua Empresa  (opcional: a marca é configurada no painel, em Marca)
 NODE_ENV=development
@@ -41,7 +43,7 @@ CODE_ENC_KEY=${rnd()}
 TRUST_PROXY=0
 INVITE_FONT_KIT=
 CHROME_PATH=
-`, { mode: 0o600 });
+`, { mode: 0o600 }); } catch { /* sistema de arquivos somente leitura: segue com as variáveis de ambiente */ }
 }
 
 ensureDevEnvFile();
@@ -62,7 +64,7 @@ if (isProd && !databaseUrl && !env.ALLOW_SQLITE_IN_PRODUCTION) {
 export const config = {
   env: env.NODE_ENV || 'development',
   isProd,
-  isServerless: Boolean(env.VERCEL),
+  isServerless,
   port: Number(env.PORT || 3800),
   host: env.HOST || (isProd ? '0.0.0.0' : '127.0.0.1'),
   /** URL pública fixa (QR Codes, CSV). Vazia = usa o endereço de cada requisição. */
