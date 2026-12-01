@@ -1,0 +1,11 @@
+[
+  { "slug": "apresentacao", "title": "Apresentação", "description": "O que é o sistema, como funciona e quem usa.", "order": 10 },
+  { "slug": "primeiros-passos", "title": "Primeiros passos", "description": "Primeiro acesso, entrada no painel e a primeira campanha.", "order": 20 },
+  { "slug": "modulos", "title": "Módulos e telas", "description": "Cada tela do painel: campos, botões, filtros e restrições.", "order": 30 },
+  { "slug": "tutoriais", "title": "Tutoriais passo a passo", "description": "Tarefas do dia a dia, do início ao fim.", "order": 40 },
+  { "slug": "fluxos", "title": "Fluxos e boas práticas", "description": "Como organizar um evento de ponta a ponta.", "order": 50 },
+  { "slug": "faq", "title": "Perguntas frequentes", "description": "Dúvidas comuns e diferenças entre opções.", "order": 60 },
+  { "slug": "problemas", "title": "Problemas e mensagens", "description": "O que cada mensagem significa e como resolver.", "order": 70 },
+  { "slug": "glossario", "title": "Glossário", "description": "Os termos usados no sistema.", "order": 80 },
+  { "slug": "referencia-tecnica", "title": "Referência técnica", "description": "Variáveis, publicação, backup e scripts (administradores).", "order": 90, "min_role": "admin" }
+]
