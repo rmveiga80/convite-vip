@@ -46,31 +46,37 @@ document.querySelectorAll('[data-autosubmit]').forEach(function (el) {
   sync();
 })();
 
-// Marca: importar respostas da IA (valida no servidor e preenche o formulário para revisão)
+// Importar respostas da IA (Marca e Campanha): valida no servidor e preenche o formulário para revisão
 (function () {
-  var form = document.getElementById('brand-form');
+  var form = document.querySelector('form[data-import]');
   if (!form) return;
   var toggle = document.getElementById('import-toggle'), box = document.getElementById('import-box');
   var apply = document.getElementById('import-apply'), ta = document.getElementById('import-json'), status = document.getElementById('import-status');
   if (!toggle || !box) return;
+  var submitLabel = (form.querySelector('button[type=submit]') || {}).textContent || 'Salvar';
   toggle.addEventListener('click', function () { box.hidden = !box.hidden; if (!box.hidden) ta.focus(); });
+  function setField(el, v) {
+    if (el.type === 'checkbox') { el.checked = v === true || v === 1 || v === '1' || v === 'true'; return; }
+    if (el.tagName === 'SELECT') { var opt = Array.prototype.find.call(el.options, function (o) { return o.value === String(v); }); if (opt) el.value = String(v); return; }
+    el.value = v === null || v === undefined ? '' : String(v);
+  }
   apply.addEventListener('click', function () {
     status.textContent = 'Validando...';
     var text = ta.value.trim();
     var m = text.match(/\{[\s\S]*\}/); if (m) text = m[0]; // aceita JSON dentro de bloco de código
-    fetch('/admin/marca/validar', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'json=' + encodeURIComponent(text) + '&_csrf=' + encodeURIComponent(form.dataset.csrf) })
+    fetch(form.dataset.import, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'json=' + encodeURIComponent(text) + '&_csrf=' + encodeURIComponent(form.dataset.csrf) })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res.error) { status.textContent = res.error; return; }
         var n = 0;
         Object.keys(res.values || {}).forEach(function (k) {
           var el = form.querySelector('[name="' + k + '"]'); if (!el || k === 'logo') return;
-          el.value = res.values[k]; n++;
+          setField(el, res.values[k]); n++;
           var picker = form.querySelector('[data-sync="' + k + '"]'); if (picker && /^#[0-9A-Fa-f]{6}$/.test(res.values[k])) picker.value = res.values[k];
         });
         form.querySelectorAll('.palette-preview .sw').forEach(function (sw) { var inp = form.querySelector('[data-hex="' + sw.dataset.k + '"]'); if (inp) sw.style.background = inp.value; });
         var errs = Object.keys(res.errors || {});
-        status.textContent = n + ' campo(s) preenchido(s).' + (errs.length ? ' Revise: ' + errs.map(function (k) { return k + ' (' + res.errors[k] + ')'; }).join('; ') : ' Revise e clique em Salvar marca.');
+        status.textContent = n + ' campo(s) preenchido(s).' + (errs.length ? ' Revise: ' + errs.map(function (k) { return k + ' (' + res.errors[k] + ')'; }).join('; ') : ' Revise e clique em ' + submitLabel.trim() + '.');
         form.scrollIntoView({ behavior: 'smooth' });
       })
       .catch(function () { status.textContent = 'Não foi possível validar o JSON.'; });

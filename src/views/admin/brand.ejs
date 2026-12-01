@@ -4,7 +4,7 @@
   <div class="pagehead__actions">
     <a class="btn btn--sm" href="/admin/marca/quiz.json">Gerar JSON para a IA</a>
     <button class="btn btn--sm btn--ghost" type="button" id="import-toggle">Importar respostas</button>
-    <a class="btn btn--sm btn--ghost" href="/" target="_blank" rel="noopener">Ver landing page</a>
+    <a class="btn btn--sm btn--ghost" href="<%= landingUrl %>" target="_blank" rel="noopener">Ver landing page</a>
   </div>
 </div>
 <p class="muted">Tudo o que o convidado vê (nome, logotipo, cores, textos padrão) e os dados legais da política de privacidade desta empresa. As campanhas podem sobrescrever os textos.</p>
@@ -16,7 +16,7 @@
   <div class="import-actions"><button class="btn btn--sm" type="button" id="import-apply">Preencher formulário</button> <span id="import-status" class="muted"></span></div>
 </section>
 
-<form method="post" action="/admin/marca" class="form form--grid panel" id="brand-form" data-csrf="<%= csrf %>">
+<form method="post" action="/admin/marca" class="form form--grid panel" id="brand-form" data-import="/admin/marca/validar" data-csrf="<%= csrf %>">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <h2 class="span-2">Identidade</h2>
   <label>Nome da marca <input name="name" value="<%= b.name %>" required maxlength="60"><% if (errors.name) { %><em class="err"><%= errors.name %></em><% } %></label>

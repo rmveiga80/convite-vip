@@ -218,7 +218,7 @@ test('mutações sem CSRF são rejeitadas', async () => {
 test('todas as páginas do painel renderizam para admin', async () => {
   const cookie = await login();
   const pages = ['/admin', '/admin/campanhas', `/admin/campanhas/${campaignId}`, '/admin/campanhas/nova', '/admin/lotes', '/admin/lotes/novo', `/admin/lotes/${batch.batchId}`,
-    '/admin/convites', '/admin/convites?q=Fulano', `/admin/convites/${batch.codes[0].id}`, '/admin/convidados', '/admin/usuarios', '/admin/auditoria', '/admin/empresa', '/admin/empresas', '/admin/marca', '/admin/marca/quiz.json',
+    '/admin/convites', '/admin/convites?q=Fulano', `/admin/convites/${batch.codes[0].id}`, '/admin/convidados', '/admin/usuarios', '/admin/auditoria', '/admin/empresa', '/admin/empresas', '/admin/marca', '/admin/marca/quiz.json', '/admin/marca/previa', '/admin/campanhas/quiz.json', `/admin/campanhas/${campaignId}/quiz.json`,
     `/admin/convites/${batch.codes[0].id}/arte`, `/admin/campanhas/${campaignId}/matriz`, '/admin/exportar.csv', '/admin/exportar.csv?tipo=convidados', `/admin/lotes/${batch.batchId}/codigos.csv`, '/admin/backup'];
   for (const p of pages) {
     const r = await fetch(base + p, { headers: { cookie } });
@@ -341,6 +341,35 @@ test('multiempresa: admin troca de empresa, dados ficam isolados, operador fica 
   assert.equal(val.values.name, 'Marca IA');
   assert.equal(val.values.color_bg, '#101010');
   assert.ok(val.errors.color_text);
+});
+test('campanha: quiz JSON para a IA e validação das respostas preenchem o formulário', async () => {
+  const cookie = await login();
+  const sel = await (await fetch(base + '/admin/empresa', { headers: { cookie } })).text(); // há duas empresas: escolhe a primeira
+  await post('/admin/empresa', { _csrf: sel.match(/name="_csrf" value="([^"]+)"/)[1], company_id: companyId, next: '/admin' }, { cookie });
+  const html = await (await fetch(base + '/admin/campanhas/nova', { headers: { cookie } })).text();
+  assert.ok(html.includes('/admin/campanhas/quiz.json') && html.includes('import-box') && html.includes('data-import="/admin/campanhas/validar"'));
+  const csrf = html.match(/name="_csrf" value="([^"]+)"/)[1];
+  const quiz = await (await fetch(base + '/admin/campanhas/quiz.json', { headers: { cookie } })).json();
+  assert.equal(quiz.formato, 'convite-vip/campaign-quiz/v1');
+  assert.ok(quiz.schema.seats_per_code && quiz.instrucoes_para_a_ia.length && quiz.exemplo.name);
+  const quizExisting = await (await fetch(base + `/admin/campanhas/${campaignId}/quiz.json`, { headers: { cookie } })).json();
+  assert.equal(quizExisting.valores_atuais.name, 'Campanha Teste');
+  assert.equal(quizExisting.valores_atuais.reveal_details, false);
+  const ok = await (await post('/admin/campanhas/validar', { _csrf: csrf, json: '```json\n' + JSON.stringify({ respostas: { name: 'Jantar IA', status: 'rascunho', theme: 'jantar', seats_per_code: 2, total_invites: 50, redeem_deadline: '2027-03-01T18:00', event_date: '', reveal_details: false, headline: 'Um jantar para você.' } }) + '\n```' }, { cookie })).json();
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.equal(ok.values.name, 'Jantar IA');
+  assert.equal(ok.values.slug, 'jantar-ia');
+  assert.equal(ok.values.theme, 'jantar');
+  assert.equal(ok.values.redeem_deadline, '2027-03-01T18:00');
+  assert.equal(ok.values.reveal_details, false);
+  const bad = await (await post('/admin/campanhas/validar', { _csrf: csrf, json: JSON.stringify({ name: 'X', slug: 'teste', theme: 'neon', seats_per_code: 99, event_date: '01/03/2027' }) }, { cookie })).json();
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.name && bad.errors.slug && bad.errors.theme && bad.errors.seats_per_code && bad.errors.event_date);
+  const invalid = await post('/admin/campanhas/validar', { _csrf: csrf, json: 'isso não é json' }, { cookie });
+  assert.equal(invalid.status, 400);
+  // a página Marca aponta para a landing da empresa ativa
+  const marca = await (await fetch(base + '/admin/marca', { headers: { cookie } })).text();
+  assert.ok(marca.includes('href="/c/teste"'));
 });
 test('rate limit de login', async () => {
   let last;

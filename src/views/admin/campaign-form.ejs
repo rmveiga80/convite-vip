@@ -2,14 +2,27 @@
 <% const isNew = !c.id; const ro = user.role === 'leitura'; %>
 <div class="pagehead">
   <h1><%= isNew ? 'Nova campanha' : c.name %></h1>
-  <% if (!isNew) { %>
   <div class="pagehead__actions">
+    <% if (!isNew) { %>
     <a class="btn btn--sm" href="/admin/lotes/novo?campanha=<%= c.id %>">Gerar convites</a>
     <a class="btn btn--sm btn--ghost" href="/admin/campanhas/<%= c.id %>/matriz" target="_blank" rel="noopener">Arte matriz (HTML)</a>
     <% if (chromeAvailable) { %><a class="btn btn--sm btn--ghost" href="/admin/campanhas/<%= c.id %>/matriz?png=1">Arte matriz (PNG)</a><% } %>
+    <% } %>
+    <% if (!ro) { %>
+    <a class="btn btn--sm btn--ghost" href="<%= isNew ? '/admin/campanhas/quiz.json' : '/admin/campanhas/' + c.id + '/quiz.json' %>">Gerar JSON para a IA</a>
+    <button class="btn btn--sm btn--ghost" type="button" id="import-toggle">Importar respostas</button>
+    <% } %>
   </div>
-  <% } %>
 </div>
+
+<% if (!ro) { %>
+<section class="panel import-box" id="import-box" hidden>
+  <h2>Preencher com as respostas da IA</h2>
+  <p class="muted">Fluxo: clique em <b>Gerar JSON para a IA</b>, cole o arquivo numa IA (ChatGPT, Claude, Gemini...), responda ao quiz e cole aqui o JSON final que ela devolver. Os campos abaixo são preenchidos para revisão; nada é salvo até você clicar em <b><%= isNew ? 'Criar campanha' : 'Salvar alterações' %></b>.</p>
+  <textarea id="import-json" rows="8" placeholder='{ "name": "...", "headline": "...", "seats_per_code": 2, ... }'></textarea>
+  <div class="import-actions"><button class="btn btn--sm" type="button" id="import-apply">Preencher formulário</button> <span id="import-status" class="muted"></span></div>
+</section>
+<% } %>
 
 <% if (!isNew && typeof stats !== 'undefined') { %>
 <section class="kpis kpis--inline">
@@ -21,30 +34,30 @@
 </section>
 <% } %>
 
-<form method="post" action="<%= isNew ? '/admin/campanhas' : '/admin/campanhas/' + c.id %>" class="form form--grid panel">
+<form method="post" action="<%= isNew ? '/admin/campanhas' : '/admin/campanhas/' + c.id %>" class="form form--grid panel" id="campaign-form" data-import="/admin/campanhas/validar" data-csrf="<%= csrf %>">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <label class="span-2">Nome <input name="name" value="<%= c.name || '' %>" required <%= ro ? 'disabled' : '' %>><% if (errors.name) { %><em class="err"><%= errors.name %></em><% } %></label>
   <label>Identificador (URL) <input name="slug" value="<%= c.slug || '' %>" placeholder="gerado a partir do nome" <%= ro ? 'disabled' : '' %>><small>/c/<%= c.slug || 'identificador' %></small><% if (errors.slug) { %><em class="err"><%= errors.slug %></em><% } %></label>
   <label>Status
     <select name="status" <%= ro ? 'disabled' : '' %>><% for (const [k, v] of Object.entries(CAMPAIGN_STATUS_LABEL)) { %><option value="<%= k %>" <%= c.status === k ? 'selected' : '' %>><%= v %></option><% } %></select>
-    <small>Só campanhas <b>ativas</b> aceitam resgates.</small>
+    <small>Só campanhas <b>ativas</b> aceitam resgates.</small><% if (errors.status) { %><em class="err"><%= errors.status %></em><% } %>
   </label>
   <label class="span-2">Descrição interna <textarea name="description" rows="2" <%= ro ? 'disabled' : '' %>><%= c.description || '' %></textarea></label>
   <label class="span-2">Título na landing e no convite <input name="headline" value="<%= c.headline || '' %>" placeholder="<%= brand.text(brand.default_headline) %>" <%= ro ? 'disabled' : '' %>></label>
   <label class="span-2">Mensagem principal <textarea name="message" rows="3" <%= ro ? 'disabled' : '' %>><%= c.message || '' %></textarea><small>Em branco usa o texto padrão definido em Marca.</small></label>
   <label class="span-2">Frase do presente (convite, ao lado do selo) <input name="gift_text" value="<%= c.gift_text || '' %>" placeholder="Ex.: Você e um acompanhante serão nossos convidados para uma feijoada especial." <%= ro ? 'disabled' : '' %>></label>
   <label>Identidade visual
-    <select name="theme" <%= ro ? 'disabled' : '' %>><% for (const t of ['carioca','carnaval','noite','jantar']) { %><option value="<%= t %>" <%= c.theme === t ? 'selected' : '' %>><%= t %></option><% } %></select>
+    <select name="theme" <%= ro ? 'disabled' : '' %>><% for (const t of ['carioca','carnaval','noite','jantar']) { %><option value="<%= t %>" <%= c.theme === t ? 'selected' : '' %>><%= t %></option><% } %></select><% if (errors.theme) { %><em class="err"><%= errors.theme %></em><% } %>
   </label>
   <label>Imagem de capa <input name="cover_image" value="<%= c.cover_image || '' %>" placeholder="/img/capas/feijoada.jpg" <%= ro ? 'disabled' : '' %>><small>Coloque o arquivo em public/img/capas/ (recomendado 1600×1200, JPG).</small><% if (errors.cover_image) { %><em class="err"><%= errors.cover_image %></em><% } %></label>
   <label>Convites por código <input type="number" name="seats_per_code" min="1" max="20" value="<%= c.seats_per_code || 2 %>" <%= ro ? 'disabled' : '' %>><% if (errors.seats_per_code) { %><em class="err"><%= errors.seats_per_code %></em><% } %></label>
-  <label>Quantidade total de convites (meta) <input type="number" name="total_invites" min="0" value="<%= c.total_invites || '' %>" <%= ro ? 'disabled' : '' %>></label>
-  <label>Prazo de resgate <input type="datetime-local" name="redeem_deadline" value="<%= c.redeem_deadline ? c.redeem_deadline.replace(' ', 'T').slice(0,16) : '' %>" <%= ro ? 'disabled' : '' %>></label>
+  <label>Quantidade total de convites (meta) <input type="number" name="total_invites" min="0" value="<%= c.total_invites || '' %>" <%= ro ? 'disabled' : '' %>><% if (errors.total_invites) { %><em class="err"><%= errors.total_invites %></em><% } %></label>
+  <label>Prazo de resgate <input type="datetime-local" name="redeem_deadline" value="<%= c.redeem_deadline ? c.redeem_deadline.replace(' ', 'T').slice(0,16) : '' %>" <%= ro ? 'disabled' : '' %>><% if (errors.redeem_deadline) { %><em class="err"><%= errors.redeem_deadline %></em><% } %></label>
   <div class="span-2 fieldset">
     <p class="fieldset__t">Dados do evento <small>(opcionais; <b>não são exibidos</b> ao convidado enquanto "Divulgar" estiver desmarcado)</small></p>
     <div class="form--grid">
-      <label>Data <input type="date" name="event_date" value="<%= c.event_date || '' %>" <%= ro ? 'disabled' : '' %>></label>
-      <label>Horário <input type="time" name="event_time" value="<%= c.event_time || '' %>" <%= ro ? 'disabled' : '' %>></label>
+      <label>Data <input type="date" name="event_date" value="<%= c.event_date || '' %>" <%= ro ? 'disabled' : '' %>><% if (errors.event_date) { %><em class="err"><%= errors.event_date %></em><% } %></label>
+      <label>Horário <input type="time" name="event_time" value="<%= c.event_time || '' %>" <%= ro ? 'disabled' : '' %>><% if (errors.event_time) { %><em class="err"><%= errors.event_time %></em><% } %></label>
       <label class="span-2">Local <input name="event_location" value="<%= c.event_location || '' %>" <%= ro ? 'disabled' : '' %>></label>
       <label class="inline"><input type="checkbox" name="reveal_details" value="1" <%= c.reveal_details ? 'checked' : '' %> <%= ro ? 'disabled' : '' %>> Divulgar data, horário e local na página de confirmação</label>
     </div>

@@ -36,6 +36,8 @@ Campanhas → Nova campanha. Preencha nome, título (frase da landing e do convi
 - Marque **Campanha padrão** para que ela responda no endereço principal. Cada campanha também tem o endereço próprio `/c/<identificador>`.
 - Imagem de capa: envie o arquivo JPG para a pasta `public/img/capas/` do servidor (a TI faz isso) e informe o caminho, por exemplo `/img/capas/feijoada.jpg`.
 
+**Preencher com ajuda de uma IA:** na tela da campanha (nova ou existente), clique em **Gerar JSON para a IA**. O arquivo traz instruções, o esquema dos campos, o exemplo, os textos padrão da marca e os valores atuais. Cole-o numa IA, responda ao quiz que ela conduzir (objetivo, experiência, público, convites por código, meta, prazo, dados do evento e se podem ser divulgados) e copie o JSON final. De volta ao painel, clique em **Importar respostas**, cole o JSON e em **Preencher formulário**: os campos são validados (datas, status, identidade visual, identificador já usado) e preenchidos para revisão. Nada é gravado até **Criar campanha** ou **Salvar alterações**.
+
 ## 2. Gerar convites (lote)
 
 Lotes → Gerar lote. Escolha a campanha, dê um nome ao lote (ex.: "Clientes Rio – 1ª onda") e:

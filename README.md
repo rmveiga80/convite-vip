@@ -13,7 +13,7 @@ Plataforma web white-label para presentear clientes com convites VIP. O painel g
 - **Painel** com dashboard (gerados, enviados, resgatados, convidados, conversão), filtros, busca, exportação CSV, usuários com perfis, auditoria, backup e eliminação de dados (LGPD).
 - **Multiempresa**: cada empresa tem marca, campanhas, convites e usuários próprios. Administradores são globais e escolhem a empresa ao entrar (e trocam pelo cabeçalho); operadores e leitura ficam atrelados a uma empresa, que pode ser criada na hora do cadastro do usuário.
 - **Marca configurável por empresa**: nome, razão social, encarregado de dados, logotipo, seis cores, textos padrão, kit de fontes.
-- **Quiz de identidade com IA**: o painel gera um JSON com instruções e esquema para uma IA entrevistar o responsável da empresa; o JSON respondido é colado de volta e preenche o formulário da marca para revisão.
+- **Quiz com IA**: o painel gera um JSON com instruções e esquema para uma IA entrevistar o responsável (identidade da marca ou dados de uma campanha); o JSON respondido é colado de volta e preenche o formulário para revisão.
 - **Arte do convite** 1080 × 1350 com nome, código, endereço e QR Code; versão matriz sem nome.
 
 ## Rodar localmente

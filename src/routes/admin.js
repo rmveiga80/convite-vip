@@ -14,7 +14,8 @@ import * as inv from '../lib/invites.js';
 import { renderInviteHtml, renderInvitePng, chromeAvailable } from '../lib/invite-art.js';
 import { getBrand, saveBrand, validateBrand, brandQuizPackage } from '../lib/brand.js';
 import { listCompanies, getCompany, createCompany, updateCompany, setDefaultCompany } from '../lib/companies.js';
-import { slugify, cleanStr, toCsv, formatPhone, STATUS_LABEL, CAMPAIGN_STATUS_LABEL, wrap, siteBaseUrl, sitePublicHost } from '../lib/util.js';
+import { campaignFromBody, campaignQuizPackage, CAMPAIGN_QUIZ_KEYS } from '../lib/campaigns.js';
+import { slugify, cleanStr, toCsv, formatPhone, STATUS_LABEL, CAMPAIGN_STATUS_LABEL, wrap, siteBaseUrl, sitePublicHost, defaultCampaign } from '../lib/util.js';
 
 const r = Router();
 
@@ -170,21 +171,6 @@ r.get('/campanhas', wrap(async (req, res) => {
 r.get('/campanhas/nova', requireRole('operador'), (req, res) => {
   res.render('admin/campaign-form', { title: 'Nova campanha', c: { seats_per_code: 2, status: 'rascunho', theme: 'carioca' }, errors: {} });
 });
-function campaignFromBody(b, existing = {}) {
-  const c = {
-    name: cleanStr(b.name, 120), slug: slugify(b.slug || b.name), description: cleanStr(b.description, 2000), headline: cleanStr(b.headline, 160), message: cleanStr(b.message, 1000), gift_text: cleanStr(b.gift_text, 300),
-    theme: ['carioca', 'carnaval', 'noite', 'jantar'].includes(b.theme) ? b.theme : 'carioca', cover_image: cleanStr(b.cover_image, 300),
-    event_date: /^\d{4}-\d{2}-\d{2}$/.test(b.event_date || '') ? b.event_date : null, event_time: /^\d{2}:\d{2}$/.test(b.event_time || '') ? b.event_time : null, event_location: cleanStr(b.event_location, 300),
-    reveal_details: b.reveal_details ? 1 : 0, seats_per_code: Number(b.seats_per_code || 2), total_invites: b.total_invites ? Number(b.total_invites) : null,
-    redeem_deadline: /^\d{4}-\d{2}-\d{2}/.test(b.redeem_deadline || '') ? b.redeem_deadline.slice(0, 16).replace('T', ' ') + ':00' : null,
-    status: ['rascunho', 'ativa', 'encerrada', 'arquivada'].includes(b.status) ? b.status : (existing.status || 'rascunho'),
-  };
-  const errors = {};
-  if (c.name.length < 3) errors.name = 'Informe o nome da campanha.';
-  if (!Number.isInteger(c.seats_per_code) || c.seats_per_code < 1 || c.seats_per_code > 20) errors.seats_per_code = 'Entre 1 e 20.';
-  if (c.cover_image && !/^(\/img\/|https?:\/\/)/.test(c.cover_image)) errors.cover_image = 'Use um caminho em /img/... ou uma URL https.';
-  return { c, errors };
-}
 r.post('/campanhas', requireRole('operador'), wrap(async (req, res) => {
   const { c, errors } = campaignFromBody(req.body);
   if (await q.get('SELECT 1 AS x FROM campaigns WHERE slug = ?', c.slug)) errors.slug = 'Já existe uma campanha com este identificador.';
@@ -196,6 +182,33 @@ r.post('/campanhas', requireRole('operador'), wrap(async (req, res) => {
   await auditAdmin(req, 'campanha.criada', 'campaign', id, { name: c.name, slug: c.slug });
   flash(req, res, 'ok', 'Campanha criada.');
   res.redirect(`/admin/campanhas/${id}`);
+}));
+/** Pacote JSON para uma IA conduzir o quiz da campanha (nova ou existente). */
+r.get(['/campanhas/quiz.json', '/campanhas/:id/quiz.json'], requireRole('operador'), wrap(async (req, res) => {
+  const current = req.params.id ? await ownCampaign(req, req.params.id) : {};
+  if (!current) return notFound(res, 'Campanha');
+  const pkg = campaignQuizPackage(current, res.locals.brand);
+  res.set('Content-Type', 'application/json; charset=utf-8').set('Content-Disposition', `attachment; filename="quiz-campanha-${current.slug || 'nova'}.json"`).send(JSON.stringify(pkg, null, 2));
+}));
+/** Valida um JSON de respostas da campanha sem gravar (o formulário é preenchido no navegador). */
+r.post('/campanhas/validar', requireRole('operador'), wrap(async (req, res) => {
+  let data;
+  try { data = parseAnswers(req.body.json); } catch { return res.status(400).json({ ok: false, error: 'JSON inválido.' }); }
+  if (data && typeof data === 'object' && data.respostas && typeof data.respostas === 'object') data = data.respostas;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return res.status(400).json({ ok: false, error: 'JSON inválido.' });
+  const { c, errors } = campaignFromBody(data);
+  const values = {};
+  for (const k of CAMPAIGN_QUIZ_KEYS) {
+    if (!(k in data) && !(k === 'slug' && 'name' in data)) continue; // slug é derivado do nome
+    let v = c[k];
+    if (k === 'reveal_details') v = !!v;
+    else if (k === 'redeem_deadline') v = v ? v.replace(' ', 'T').slice(0, 16) : '';
+    else v = v ?? '';
+    values[k] = v;
+  }
+  if (data.slug && !c.slug) errors.slug = 'Identificador inválido.';
+  else if (c.slug && await q.get('SELECT 1 AS x FROM campaigns WHERE slug = ?', c.slug)) errors.slug = 'Já existe uma campanha com este identificador (ajuste antes de salvar).';
+  res.json({ ok: !Object.keys(errors).length, errors, values });
 }));
 r.get('/campanhas/:id', wrap(async (req, res) => {
   const c = await ownCampaign(req, req.params.id);
@@ -472,13 +485,28 @@ r.post('/empresas/:id', requireRole('admin'), wrap(async (req, res) => {
   res.redirect('/admin/empresas');
 }));
 
+/** Lê o JSON devolvido pela IA, aceitando-o dentro de um bloco de código ou com texto em volta. */
+function parseAnswers(raw) {
+  let text = String(raw || '').trim();
+  const m = text.match(/\{[\s\S]*\}/);
+  if (m) text = m[0];
+  return JSON.parse(text);
+}
+
 // Marca (white-label, por empresa) --------------------------------------------
 r.get('/marca', requireRole('admin'), wrap(async (req, res) => {
-  res.render('admin/brand', { title: 'Marca', b: await getBrand(req.companyId), errors: {} });
+  const camp = await defaultCampaign(req.companyId);
+  res.render('admin/brand', { title: 'Marca', b: await getBrand(req.companyId), errors: {}, landingUrl: camp ? `/c/${camp.slug}` : '/admin/marca/previa' });
+}));
+/** Prévia da landing com a marca da empresa ativa, para empresas ainda sem campanha. */
+r.get('/marca/previa', requireRole('admin'), wrap(async (req, res) => {
+  const brand = await getBrand(req.companyId);
+  const campaign = { slug: '', name: 'Prévia da marca', headline: '', message: '', theme: 'carioca', seats_per_code: 2, status: 'rascunho' };
+  res.render('public/index', { title: 'Prévia da landing', campaign, error: null, code: '', brand });
 }));
 r.post('/marca', requireRole('admin'), wrap(async (req, res) => {
   const errors = await saveBrand(req.companyId, req.body);
-  if (Object.keys(errors).length) { const cur = await getBrand(req.companyId); return res.status(422).render('admin/brand', { title: 'Marca', b: { ...cur, ...req.body, logo: cur.logo }, errors }); }
+  if (Object.keys(errors).length) { const cur = await getBrand(req.companyId); return res.status(422).render('admin/brand', { title: 'Marca', b: { ...cur, ...req.body, logo: cur.logo }, errors, landingUrl: '/admin/marca/previa' }); }
   await auditAdmin(req, 'marca.alterada', 'company', req.companyId, { campos: Object.keys(req.body).filter((k) => !['_csrf', 'logo'].includes(k)), logo: req.body.logo ? 'novo' : (req.body.remove_logo ? 'removido' : 'mantido') });
   flash(req, res, 'ok', 'Marca atualizada.');
   res.redirect('/admin/marca');
@@ -491,7 +519,7 @@ r.get('/marca/quiz.json', requireRole('admin'), wrap(async (req, res) => {
 /** Valida um JSON de respostas sem gravar (o formulário é preenchido no navegador para revisão). */
 r.post('/marca/validar', requireRole('admin'), wrap(async (req, res) => {
   let data;
-  try { data = JSON.parse(String(req.body.json || '')); } catch { return res.status(400).json({ ok: false, error: 'JSON inválido.' }); }
+  try { data = parseAnswers(req.body.json); } catch { return res.status(400).json({ ok: false, error: 'JSON inválido.' }); }
   if (data && typeof data === 'object' && data.respostas && typeof data.respostas === 'object') data = data.respostas;
   const { errors, values } = validateBrand(data || {});
   res.json({ ok: !Object.keys(errors).length, errors, values });
