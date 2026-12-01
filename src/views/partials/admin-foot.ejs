@@ -1,5 +1,5 @@
 </main>
-<footer class="bottom"><%= brand.name %> · <%= brand.product_name %> · <a href="/" target="_blank" rel="noopener">ver landing page</a></footer>
+<footer class="bottom"><%= brand.name %> · <%= brand.product_name %> · <a href="<%= typeof landingUrl !== 'undefined' ? landingUrl : '/' %>" target="_blank" rel="noopener">ver landing page</a> · <a href="/admin/ajuda">ajuda</a></footer>
 <script src="/js/admin.js" defer></script>
 </body>
 </html>

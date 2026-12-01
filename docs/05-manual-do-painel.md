@@ -2,6 +2,8 @@
 
 Acesso: `https://<seu-app>/admin` (ou `http://localhost:3800/admin` em testes).
 
+O botão **Ajuda** no menu principal do painel abre a explicação de todos os itens (menus, campos, status, ações e situações comuns), disponível para qualquer perfil.
+
 ## Primeiro acesso em hospedagem sem terminal
 
 Se o painel abrir em `/admin/setup`, é o primeiro acesso: informe o token de configuração definido pela TI (`SETUP_TOKEN`), seu nome, e-mail e senha. A página se desativa depois do primeiro administrador criado.

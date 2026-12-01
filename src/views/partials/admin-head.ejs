@@ -11,12 +11,12 @@
 <style><%- brand.css %></style>
 </head>
 <body class="admin">
-<% const nav = [['/admin','Painel'],['/admin/campanhas','Campanhas'],['/admin/lotes','Lotes'],['/admin/convites','Convites'],['/admin/convidados','Convidados']]; if (user && user.role === 'admin') { nav.push(['/admin/usuarios','Usuários'],['/admin/empresas','Empresas'],['/admin/marca','Marca'],['/admin/auditoria','Auditoria']); } %>
+<% const nav = [['/admin','Painel'],['/admin/campanhas','Campanhas'],['/admin/lotes','Lotes'],['/admin/convites','Convites'],['/admin/convidados','Convidados']]; if (user && user.role === 'admin') { nav.push(['/admin/usuarios','Usuários'],['/admin/empresas','Empresas'],['/admin/marca','Marca'],['/admin/auditoria','Auditoria']); } nav.push(['/admin/ajuda','Ajuda']); %>
 <header class="top">
   <div class="top__in">
     <a class="top__brand" href="/admin"><img src="<%= brand.logo %>" alt="<%= brand.name %>" height="28"><span><%= brand.product_name %></span></a>
     <nav class="top__nav" aria-label="Principal">
-      <% for (const [href, label] of nav) { %><a href="<%= href %>" class="<%= (href === '/admin' ? path === '/' : path.startsWith(href.replace('/admin',''))) ? 'is-active' : '' %>"><%= label %></a><% } %>
+      <% for (const [href, label] of nav) { %><a href="<%= href %>" class="<%= (href === '/admin' ? path === '/' : path.startsWith(href.replace('/admin',''))) ? 'is-active' : '' %><%= href === '/admin/ajuda' ? ' top__help' : '' %>" <%- href === '/admin/ajuda' ? 'title="Explicação de todos os itens do painel"' : '' %>><%= href === '/admin/ajuda' ? '? Ajuda' : label %></a><% } %>
     </nav>
     <div class="top__user">
       <% if (company) { %>

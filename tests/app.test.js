@@ -218,7 +218,7 @@ test('mutações sem CSRF são rejeitadas', async () => {
 test('todas as páginas do painel renderizam para admin', async () => {
   const cookie = await login();
   const pages = ['/admin', '/admin/campanhas', `/admin/campanhas/${campaignId}`, '/admin/campanhas/nova', '/admin/lotes', '/admin/lotes/novo', `/admin/lotes/${batch.batchId}`,
-    '/admin/convites', '/admin/convites?q=Fulano', `/admin/convites/${batch.codes[0].id}`, '/admin/convidados', '/admin/usuarios', '/admin/auditoria', '/admin/empresa', '/admin/empresas', '/admin/marca', '/admin/marca/quiz.json', '/admin/marca/previa', '/admin/campanhas/quiz.json', `/admin/campanhas/${campaignId}/quiz.json`,
+    '/admin/convites', '/admin/convites?q=Fulano', `/admin/convites/${batch.codes[0].id}`, '/admin/convidados', '/admin/usuarios', '/admin/auditoria', '/admin/empresa', '/admin/empresas', '/admin/marca', '/admin/marca/quiz.json', '/admin/marca/previa', '/admin/ajuda', '/admin/campanhas/quiz.json', `/admin/campanhas/${campaignId}/quiz.json`,
     `/admin/convites/${batch.codes[0].id}/arte`, `/admin/campanhas/${campaignId}/matriz`, '/admin/exportar.csv', '/admin/exportar.csv?tipo=convidados', `/admin/lotes/${batch.batchId}/codigos.csv`, '/admin/backup'];
   for (const p of pages) {
     const r = await fetch(base + p, { headers: { cookie } });
@@ -370,6 +370,12 @@ test('campanha: quiz JSON para a IA e validação das respostas preenchem o form
   // a página Marca aponta para a landing da empresa ativa
   const marca = await (await fetch(base + '/admin/marca', { headers: { cookie } })).text();
   assert.ok(marca.includes('href="/c/teste"'));
+  // ajuda no menu principal, com todos os itens
+  const ajuda = await (await fetch(base + '/admin/ajuda', { headers: { cookie } })).text();
+  for (const id of ['fluxo', 'painel', 'campanhas', 'lotes', 'convites', 'convidados', 'usuarios', 'empresas', 'marca', 'auditoria', 'ia', 'situacoes', 'perfis']) assert.ok(ajuda.includes(`id="${id}"`), id);
+  assert.ok(ajuda.includes('href="/admin/ajuda"') && marca.includes('href="/admin/ajuda"'));
+  const leitura = await login('leitura@test.local');
+  assert.equal((await fetch(base + '/admin/ajuda', { headers: { cookie: leitura } })).status, 200);
 });
 test('rate limit de login', async () => {
   let last;

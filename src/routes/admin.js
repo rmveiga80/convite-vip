@@ -38,6 +38,8 @@ r.use(wrap(async (req, res, next) => {
   res.locals.company = req.companyId ? await getCompany(req.companyId) : null;
   res.locals.brand = await getBrand(req.companyId);
   res.locals.companies = req.user?.role === 'admin' ? await listCompanies() : [];
+  const landingCampaign = req.companyId ? await defaultCampaign(req.companyId) : null;
+  res.locals.landingUrl = landingCampaign ? `/c/${landingCampaign.slug}` : (req.companyId ? '/admin/marca/previa' : '/');
   next();
 }));
 
@@ -161,6 +163,9 @@ r.get('/', wrap(async (req, res) => {
   ]);
   res.render('admin/dashboard', { title: 'Painel', stats, filters, campaigns, batches, recent });
 }));
+
+// Ajuda ----------------------------------------------------------------------
+r.get('/ajuda', (req, res) => res.render('admin/help', { title: 'Ajuda' }));
 
 // Campanhas ------------------------------------------------------------------
 r.get('/campanhas', wrap(async (req, res) => {
@@ -495,8 +500,7 @@ function parseAnswers(raw) {
 
 // Marca (white-label, por empresa) --------------------------------------------
 r.get('/marca', requireRole('admin'), wrap(async (req, res) => {
-  const camp = await defaultCampaign(req.companyId);
-  res.render('admin/brand', { title: 'Marca', b: await getBrand(req.companyId), errors: {}, landingUrl: camp ? `/c/${camp.slug}` : '/admin/marca/previa' });
+  res.render('admin/brand', { title: 'Marca', b: await getBrand(req.companyId), errors: {} });
 }));
 /** Prévia da landing com a marca da empresa ativa, para empresas ainda sem campanha. */
 r.get('/marca/previa', requireRole('admin'), wrap(async (req, res) => {
@@ -506,7 +510,7 @@ r.get('/marca/previa', requireRole('admin'), wrap(async (req, res) => {
 }));
 r.post('/marca', requireRole('admin'), wrap(async (req, res) => {
   const errors = await saveBrand(req.companyId, req.body);
-  if (Object.keys(errors).length) { const cur = await getBrand(req.companyId); return res.status(422).render('admin/brand', { title: 'Marca', b: { ...cur, ...req.body, logo: cur.logo }, errors, landingUrl: '/admin/marca/previa' }); }
+  if (Object.keys(errors).length) { const cur = await getBrand(req.companyId); return res.status(422).render('admin/brand', { title: 'Marca', b: { ...cur, ...req.body, logo: cur.logo }, errors }); }
   await auditAdmin(req, 'marca.alterada', 'company', req.companyId, { campos: Object.keys(req.body).filter((k) => !['_csrf', 'logo'].includes(k)), logo: req.body.logo ? 'novo' : (req.body.remove_logo ? 'removido' : 'mantido') });
   flash(req, res, 'ok', 'Marca atualizada.');
   res.redirect('/admin/marca');

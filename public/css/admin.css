@@ -158,3 +158,18 @@ body.admin--login { min-height: 100vh; display: grid; place-items: center; backg
 .top__company select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(201,164,92,.5); background: rgba(12,15,14,.4); color: var(--ouro-claro); }
 .import-box textarea { width: 100%; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
 .import-actions { margin-top: 8px; display: flex; align-items: center; gap: 10px; }
+
+/* Ajuda */
+.top__nav a.top__help { border: 1px solid rgba(255,255,255,.25); margin-left: 4px; }
+.help { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: start; }
+.help__toc { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.help__toc strong { margin-bottom: 6px; }
+.help__toc a { color: var(--mata-2); text-decoration: none; padding: 3px 0; }
+.help__toc a:hover { text-decoration: underline; }
+.help__body section { scroll-margin-top: 12px; }
+.help__body h2 { margin-top: 0; }
+.help__body ul, .help__body ol { padding-left: 20px; }
+.help__body li { margin: 6px 0; line-height: 1.45; }
+.help__body code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+.tag { display: inline-block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; background: rgba(201,164,92,.18); color: var(--mata); vertical-align: middle; }
+@media (max-width: 860px) { .help { grid-template-columns: 1fr; } .help__toc { position: static; } }
