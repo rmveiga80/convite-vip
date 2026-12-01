@@ -50,18 +50,22 @@ ensureDevEnvFile();
 const fileEnv = !isProd && fs.existsSync(ENV_FILE) ? parseEnv(fs.readFileSync(ENV_FILE, 'utf8')) : {};
 const env = { ...fileEnv, ...process.env };
 
+// Problemas de configuração não derrubam o processo: ficam em config.errors e o
+// servidor responde 503 explicando o que falta (útil em hospedagens serverless).
+const configErrors = [];
 function must(name) {
   const v = env[name];
-  if (!v || v.length < 32) throw new Error(`Variável ${name} ausente ou curta demais (mínimo 32 caracteres). Cadastre-a nas variáveis de ambiente (gere com: openssl rand -hex 32).`);
+  if (!v || v.length < 32) { configErrors.push(`Variável ${name} ausente ou curta demais (mínimo 32 caracteres; gere com: openssl rand -hex 32).`); return 'x'.repeat(64); }
   return v;
 }
 
 const databaseUrl = env.DATABASE_URL || env.POSTGRES_URL || '';
 if (isProd && !databaseUrl && !env.ALLOW_SQLITE_IN_PRODUCTION) {
-  throw new Error('DATABASE_URL ausente. Em produção o banco é PostgreSQL (Supabase); SQLite é apenas para desenvolvimento.');
+  configErrors.push('DATABASE_URL ausente. Em produção o banco é PostgreSQL (Supabase); SQLite é apenas para desenvolvimento.');
 }
 
 export const config = {
+  errors: configErrors,
   env: env.NODE_ENV || 'development',
   isProd,
   isServerless,

@@ -15,6 +15,7 @@ const app = express();
 // com a causa, em vez de a função morrer na carga do módulo.
 let dbError = null;
 async function ensureDb() {
+  if (config.errors.length) { dbError = new Error(config.errors.join(' ')); return; }
   try { await initDb(); dbError = null; } catch (e) { dbError = e; throw e; }
 }
 const dbReady = ensureDb().catch(() => {});
@@ -57,7 +58,7 @@ app.use(util.wrap(async (req, res, next) => {
   if (dbError) {
     const detail = String(dbError.message || dbError).replace(/postgres(ql)?:\/\/[^\s]+/g, '[DATABASE_URL]');
     if (req.path === '/saude') return res.status(503).json({ ok: false, db: config.db.driver, error: detail });
-    return res.status(503).type('text/plain').send(`Serviço temporariamente indisponível: falha ao conectar ao banco de dados.\n${config.isProd ? 'Verifique as variáveis de ambiente (DATABASE_URL) e consulte /saude.' : detail}`);
+    return res.status(503).type('text/plain').send(`Serviço temporariamente indisponível: configuração ou banco de dados.\n${config.isProd ? 'Verifique as variáveis de ambiente e consulte /saude.' : detail}`);
   }
   next();
 }));
