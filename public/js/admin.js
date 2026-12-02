@@ -82,3 +82,13 @@ document.querySelectorAll('[data-autosubmit]').forEach(function (el) {
       .catch(function () { status.textContent = 'Não foi possível validar o JSON.'; });
   });
 })();
+
+// Copiar link (campanhas): usa a área de transferência e confirma no próprio botão
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-copy]');
+  if (!b) return;
+  var text = b.getAttribute('data-copy');
+  function done(ok) { var old = b.textContent; b.textContent = ok ? 'Copiado!' : 'Falhou'; setTimeout(function () { b.textContent = old; }, 1600); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { window.prompt('Copie o link:', text); done(true); });
+  else { window.prompt('Copie o link:', text); done(true); }
+});

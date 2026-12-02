@@ -37,7 +37,7 @@
 <form method="post" action="<%= isNew ? '/admin/campanhas' : '/admin/campanhas/' + c.id %>" class="form form--grid panel" id="campaign-form" data-import="/admin/campanhas/validar" data-csrf="<%= csrf %>">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <label class="span-2">Nome <input name="name" value="<%= c.name || '' %>" required <%= ro ? 'disabled' : '' %>><% if (errors.name) { %><em class="err"><%= errors.name %></em><% } %></label>
-  <label>Identificador (URL) <input name="slug" value="<%= c.slug || '' %>" placeholder="gerado a partir do nome" <%= ro ? 'disabled' : '' %>><small>/c/<%= c.slug || 'identificador' %></small><% if (errors.slug) { %><em class="err"><%= errors.slug %></em><% } %></label>
+  <label>Identificador (URL) <input name="slug" value="<%= c.slug || '' %>" placeholder="gerado a partir do nome" <%= ro ? 'disabled' : '' %>><small><%= siteBaseUrl %>/c/<%= c.slug || 'identificador' %><% if (c.slug) { %> <button type="button" class="link copy-btn" data-copy="<%= siteBaseUrl %>/c/<%= c.slug %>">Copiar</button><% } %></small><% if (errors.slug) { %><em class="err"><%= errors.slug %></em><% } %></label>
   <label>Status
     <select name="status" <%= ro ? 'disabled' : '' %>><% for (const [k, v] of Object.entries(CAMPAIGN_STATUS_LABEL)) { %><option value="<%= k %>" <%= c.status === k ? 'selected' : '' %>><%= v %></option><% } %></select>
     <small>Só campanhas <b>ativas</b> aceitam resgates.</small><% if (errors.status) { %><em class="err"><%= errors.status %></em><% } %>

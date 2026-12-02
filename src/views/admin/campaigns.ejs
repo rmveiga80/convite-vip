@@ -4,7 +4,7 @@
   <% if (user.role !== 'leitura') { %><a class="btn btn--sm" href="/admin/campanhas/nova">Nova campanha</a><% } %>
 </div>
 <table class="table">
-  <thead><tr><th>Campanha</th><th>Status</th><th>Convites/código</th><th class="num">Códigos</th><th class="num">Resgatados</th><th>Prazo de resgate</th><th>Landing</th></tr></thead>
+  <thead><tr><th>Campanha</th><th>Status</th><th>Convites/código</th><th class="num">Códigos</th><th class="num">Resgatados</th><th>Prazo de resgate</th><th>Link da landing (enviar ao convidado)</th></tr></thead>
   <tbody>
   <% for (const c of rows) { %>
   <tr>
@@ -14,7 +14,7 @@
     <td class="num"><%= c.n_codes %></td>
     <td class="num"><%= c.n_redeemed %></td>
     <td><%= c.redeem_deadline ? util.fmtDate(c.redeem_deadline) : '—' %></td>
-    <td><a href="/c/<%= c.slug %>" target="_blank" rel="noopener">/c/<%= c.slug %></a></td>
+    <td class="landing-cell"><a href="/c/<%= c.slug %>" target="_blank" rel="noopener"><%= siteBaseUrl %>/c/<%= c.slug %></a> <button type="button" class="link copy-btn" data-copy="<%= siteBaseUrl %>/c/<%= c.slug %>" title="Copiar link para enviar ao convidado">Copiar</button></td>
   </tr>
   <% } %>
   </tbody>

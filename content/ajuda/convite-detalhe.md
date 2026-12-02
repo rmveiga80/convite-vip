@@ -35,7 +35,7 @@ Linha a linha: quando, quem, ação e detalhes (criação, envio, edição, resg
 ## Restrições
 
 - Perfis de leitura veem o código parcialmente oculto e não editam nem reemitem.
-- Códigos *Resgatados* não podem ser reemitidos; se o resgate foi indevido, um administrador elimina os dados do convidado e então o código pode ser cancelado e substituído por um novo lote.
+- Códigos *Resgatados* não podem ser reemitidos nem cancelados. Se o resgate foi indevido, um administrador elimina os dados do convidado em Convidados (o código continua contado como resgatado) e a equipe gera um código novo em um lote.
 - *Convites por código* só pode ser alterado antes do resgate.
 
 Veja também: [Reemitir um código perdido](/admin/ajuda/artigo/tutorial-reemitir-codigo), [Cancelar um convite](/admin/ajuda/artigo/tutorial-cancelar-convite).
