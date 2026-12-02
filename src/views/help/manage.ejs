@@ -1,0 +1,36 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1>Gerenciar a Central de Ajuda</h1>
+  <div class="pagehead__actions">
+    <a class="btn btn--sm" href="/admin/ajuda/gerenciar/novo">Novo artigo</a>
+    <a class="btn btn--sm btn--ghost" href="/admin/ajuda/gerenciar/categorias">Categorias</a>
+    <a class="btn btn--sm btn--ghost" href="/admin/ajuda/gerenciar/cobertura">Cobertura</a>
+    <form method="post" action="/admin/ajuda/gerenciar/reimportar" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--sm btn--ghost" type="submit">Reimportar de fábrica</button></form>
+  </div>
+</div>
+<%- include('_nav') %>
+<section class="kpis kpis--inline">
+  <div class="kpi"><span class="kpi__l">Artigos</span><strong><%= cov.total %></strong></div>
+  <div class="kpi"><span class="kpi__l">Rascunhos</span><strong><%= cov.drafts.length %></strong></div>
+  <div class="kpi <%= cov.missing.length ? 'kpi--gold' : 'kpi--green' %>"><span class="kpi__l">Telas sem artigo</span><strong><%= cov.missing.length %></strong></div>
+  <div class="kpi"><span class="kpi__l">Perguntas sem resposta</span><strong><%= cov.unanswered.length %></strong></div>
+</section>
+<% for (const c of [...cats, { id: null, title: 'Sem categoria' }]) { const list = arts.filter((a) => a.category_id === c.id); if (!list.length) continue; %>
+<section class="panel">
+  <h2><%= c.title %> <small class="muted">· <%= list.length %></small></h2>
+  <table class="table table--compact">
+    <thead><tr><th>Artigo</th><th>Status</th><th>Perfil</th><th>Tela</th><th>Origem</th><th class="num">Vistas</th><th class="num">"Não ajudou"</th><th>Atualizado</th></tr></thead>
+    <tbody><% for (const a of list) { %><tr>
+      <td><a href="/admin/ajuda/gerenciar/<%= a.id %>"><%= a.title %></a><br><small class="muted"><%= a.slug %></small></td>
+      <td><span class="tag <%= a.status === 'publicado' ? 'tag--gold' : '' %>"><%= a.status %></span></td>
+      <td><%= a.min_role %></td>
+      <td><%= a.screen_key || '—' %></td>
+      <td><%= a.edited ? 'editado' : 'fábrica' %></td>
+      <td class="num"><%= a.views %></td>
+      <td class="num"><%= a.nao %></td>
+      <td><%= util.fmtDate(a.updated_at) %></td>
+    </tr><% } %></tbody>
+  </table>
+</section>
+<% } %>
+<%- include('../partials/admin-foot') %>

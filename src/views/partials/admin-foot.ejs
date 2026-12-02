@@ -1,5 +1,24 @@
 </main>
-<footer class="bottom"><%= brand.name %> · <%= brand.product_name %> · <a href="<%= typeof landingUrl !== 'undefined' ? landingUrl : '/' %>" target="_blank" rel="noopener">ver landing page</a> · <a href="/admin/ajuda">ajuda</a></footer>
+<footer class="bottom"><%= brand.name %> · <%= brand.product_name %> · <a href="<%= typeof landingUrl !== 'undefined' ? landingUrl : '/' %>" target="_blank" rel="noopener">ver landing page</a> · <a href="/admin/ajuda">Central de Ajuda</a></footer>
+<aside class="help-panel" id="help-panel" hidden aria-label="Ajuda desta tela">
+  <div class="help-panel__head"><strong id="help-panel-title">Ajuda</strong><button type="button" class="help-panel__close" id="help-panel-close" aria-label="Fechar">×</button></div>
+  <div class="help-panel__body help-article" id="help-panel-body"></div>
+  <div class="help-panel__foot" id="help-panel-foot"></div>
+</aside>
+<button type="button" class="assist-fab" id="assist-fab" title="Perguntar ao assistente" aria-label="Perguntar ao assistente">?</button>
+<aside class="assist-box" id="assist-box" hidden aria-label="Assistente da Central de Ajuda">
+  <div class="help-panel__head"><strong>Assistente</strong><button type="button" class="help-panel__close" id="assist-close" aria-label="Fechar">×</button></div>
+  <div class="assist__log" id="assist-widget-log"><div class="assist__msg assist__msg--bot"><p>Pergunte sobre o sistema. Respondo com base na Central de Ajuda.</p></div></div>
+  <form class="assist__form" id="assist-widget-form"><input name="q" placeholder="Ex.: como reemitir um código?" maxlength="500" autocomplete="off" required><button class="btn btn--sm" type="submit">Enviar</button></form>
+</aside>
+<div class="tour-mask" id="tour-mask" hidden></div>
+<div class="tour-box" id="tour-box" hidden role="dialog" aria-live="polite">
+  <div class="tour-box__step" id="tour-step"></div>
+  <h3 id="tour-title"></h3>
+  <p id="tour-text"></p>
+  <div class="tour-box__actions"><button type="button" class="btn btn--sm btn--ghost" id="tour-prev">Anterior</button><button type="button" class="btn btn--sm" id="tour-next">Próximo</button><button type="button" class="link" id="tour-skip">Pular</button></div>
+</div>
 <script src="/js/admin.js" defer></script>
+<script src="/js/help.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,29 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Cobertura da documentação</h1><div class="pagehead__actions"><a class="btn btn--sm btn--ghost" href="/admin/ajuda/gerenciar">Voltar</a></div></div>
+<p class="muted">Cada tela do painel registrada no código precisa de um artigo publicado vinculado (ajuda contextual). A lista abaixo é gerada a partir das rotas reais do sistema.</p>
+<section class="panel">
+  <h2>Telas × artigos</h2>
+  <table class="table table--compact">
+    <thead><tr><th>Tela</th><th>Chave</th><th>Artigos vinculados</th><th>Situação</th></tr></thead>
+    <tbody><% for (const s of cov.screens) { %><tr>
+      <td><a href="<%= SCREEN_PATH[s.key] %>"><%= s.label %></a><% if (s.role === 'admin') { %> <span class="tag">admin</span><% } %></td>
+      <td><code><%= s.key %></code></td>
+      <td><% if (!s.articles.length) { %>—<% } else { for (const a of s.articles) { %><a href="/admin/ajuda/artigo/<%= a.slug %>"><%= a.title %></a> (<%= a.status %>)<br><% } } %></td>
+      <td><span class="tag <%= s.ok ? 'tag--gold' : '' %>"><%= s.ok ? 'coberta' : 'sem artigo' %></span></td>
+    </tr><% } %></tbody>
+  </table>
+</section>
+<div class="grid-2">
+  <section class="panel">
+    <h2>Perguntas sem resposta no assistente</h2>
+    <% if (!cov.unanswered.length) { %><p class="muted">Nenhuma.</p><% } else { %><ul class="help-list"><% for (const u of cov.unanswered) { %><li><%= u.question %> <small class="muted">× <%= u.n %></small></li><% } %></ul><% } %>
+  </section>
+  <section class="panel">
+    <h2>Pendências</h2>
+    <% if (cov.drafts.length) { %><p><b>Rascunhos:</b> <% for (const d of cov.drafts) { %><a href="/admin/ajuda/artigo/<%= d.slug %>"><%= d.title %></a>; <% } %></p><% } %>
+    <% if (cov.orphan.length) { %><p><b>Artigos com tela inexistente:</b> <% for (const d of cov.orphan) { %><a href="/admin/ajuda/artigo/<%= d.slug %>"><%= d.title %></a> (<%= d.screen_key %>); <% } %></p><% } %>
+    <% if (cov.feedback.length) { %><p><b>Feedback acumulado</b> (sim / não):</p><ul class="help-list"><% for (const f of cov.feedback) { %><li>artigo #<%= f.article_id %>: <%= f.sim %> / <%= f.nao %></li><% } %></ul><% } %>
+    <% if (!cov.drafts.length && !cov.orphan.length && !cov.feedback.length) { %><p class="muted">Nenhuma.</p><% } %>
+  </section>
+</div>
+<%- include('../partials/admin-foot') %>

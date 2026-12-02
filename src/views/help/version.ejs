@@ -1,0 +1,5 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Versão <%= ver.version %> <small class="muted">· <%= ver.title %></small></h1><div class="pagehead__actions"><a class="btn btn--sm btn--ghost" href="/admin/ajuda/gerenciar/<%= ver.article_id %>">Voltar ao editor</a></div></div>
+<p class="muted">Guardada em <%= util.fmtDate(ver.created_at) %> por <%= ver.updated_by_label || 'fábrica' %>.</p>
+<article class="panel help-article"><%- html %></article>
+<%- include('../partials/admin-foot') %>

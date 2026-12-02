@@ -1,0 +1,31 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Categorias da ajuda</h1><div class="pagehead__actions"><a class="btn btn--sm btn--ghost" href="/admin/ajuda/gerenciar">Voltar</a></div></div>
+<section class="panel">
+  <table class="table table--compact">
+    <thead><tr><th>Categoria</th><th>Descrição</th><th>Ordem</th><th>Pai</th><th>Visível para</th><th class="num">Artigos</th><th></th></tr></thead>
+    <tbody><% for (const c of cats) { %><tr>
+      <form method="post" action="/admin/ajuda/gerenciar/categorias/<%= c.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <td><input name="title" value="<%= c.title %>" maxlength="120"><br><small class="muted"><%= c.slug %></small></td>
+      <td><input name="description" value="<%= c.description || '' %>" maxlength="300"></td>
+      <td><input type="number" name="sort_order" value="<%= c.sort_order %>" style="width:70px"></td>
+      <td><select name="parent_id"><option value="">—</option><% for (const p of cats) { if (p.id === c.id) continue; %><option value="<%= p.id %>" <%= c.parent_id === p.id ? 'selected' : '' %>><%= p.title %></option><% } %></select></td>
+      <td><select name="min_role"><option value="leitura" <%= c.min_role === 'leitura' ? 'selected' : '' %>>todos</option><option value="operador" <%= c.min_role === 'operador' ? 'selected' : '' %>>operador+</option><option value="admin" <%= c.min_role === 'admin' ? 'selected' : '' %>>admin</option></select></td>
+      <td class="num"><%= c.n %></td>
+      <td><button class="btn btn--sm" type="submit">Salvar</button> <button class="link link--danger" type="submit" name="action" value="delete" formnovalidate onclick="return confirm('Remover a categoria? Os artigos ficam sem categoria.')">remover</button></td>
+      </form>
+    </tr><% } %></tbody>
+  </table>
+</section>
+<section class="panel">
+  <h2>Nova categoria</h2>
+  <form method="post" action="/admin/ajuda/gerenciar/categorias" class="form form--grid">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Nome <input name="title" required maxlength="120"></label>
+    <label>Ordem <input type="number" name="sort_order" value="100"></label>
+    <label class="span-2">Descrição <input name="description" maxlength="300"></label>
+    <label>Categoria pai <select name="parent_id"><option value="">—</option><% for (const p of cats) { %><option value="<%= p.id %>"><%= p.title %></option><% } %></select></label>
+    <label>Visível para <select name="min_role"><option value="leitura">todos</option><option value="operador">operador+</option><option value="admin">admin</option></select></label>
+    <div class="span-2"><button class="btn" type="submit">Criar categoria</button></div>
+  </form>
+</section>
+<%- include('../partials/admin-foot') %>

@@ -15,6 +15,8 @@ import { renderInviteHtml, renderInvitePng, chromeAvailable } from '../lib/invit
 import { getBrand, saveBrand, validateBrand, brandQuizPackage } from '../lib/brand.js';
 import { listCompanies, getCompany, createCompany, updateCompany, setDefaultCompany } from '../lib/companies.js';
 import { campaignFromBody, campaignQuizPackage, CAMPAIGN_QUIZ_KEYS } from '../lib/campaigns.js';
+import helpRoutes from './help.js';
+import { helpKeyFor } from '../lib/help.js';
 import { slugify, cleanStr, toCsv, formatPhone, STATUS_LABEL, CAMPAIGN_STATUS_LABEL, wrap, siteBaseUrl, sitePublicHost, defaultCampaign } from '../lib/util.js';
 
 const r = Router();
@@ -39,6 +41,7 @@ r.use(wrap(async (req, res, next) => {
   res.locals.brand = await getBrand(req.companyId);
   res.locals.companies = req.user?.role === 'admin' ? await listCompanies() : [];
   const landingCampaign = req.companyId ? await defaultCampaign(req.companyId) : null;
+  res.locals.helpKey = helpKeyFor(req.path);
   res.locals.landingUrl = landingCampaign ? `/c/${landingCampaign.slug}` : (req.companyId ? '/admin/marca/previa' : '/');
   next();
 }));
@@ -164,8 +167,8 @@ r.get('/', wrap(async (req, res) => {
   res.render('admin/dashboard', { title: 'Painel', stats, filters, campaigns, batches, recent });
 }));
 
-// Ajuda ----------------------------------------------------------------------
-r.get('/ajuda', (req, res) => res.render('admin/help', { title: 'Ajuda' }));
+// Central de Ajuda (rotas em routes/help.js) ----------------------------------
+r.use('/ajuda', helpRoutes({ flash, notFound }));
 
 // Campanhas ------------------------------------------------------------------
 r.get('/campanhas', wrap(async (req, res) => {

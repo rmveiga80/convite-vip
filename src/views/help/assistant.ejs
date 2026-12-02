@@ -1,0 +1,14 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Assistente</h1></div>
+<%- include('_nav') %>
+<p class="muted">Pergunte sobre o sistema. O assistente responde apenas com base na documentação desta Central, cita o artigo usado e, quando possível, indica a tela. <%= aiEnabled ? 'Modo com IA ativo.' : 'Modo Wiki (sem serviço externo).' %></p>
+<section class="panel assist" id="assist-page" data-csrf="<%= csrf %>">
+  <div class="assist__log" id="assist-log" aria-live="polite">
+    <div class="assist__msg assist__msg--bot"><p>Olá! Exemplos do que você pode perguntar:</p><ul><li>Como faço para cadastrar uma nova campanha?</li><li>Onde encontro os relatórios?</li><li>Por que não consigo reemitir este convite?</li><li>Qual a diferença entre cancelar e reemitir?</li></ul></div>
+  </div>
+  <form class="assist__form" id="assist-form">
+    <input name="q" id="assist-q" placeholder="Escreva sua pergunta..." maxlength="500" autocomplete="off" required>
+    <button class="btn btn--sm" type="submit">Perguntar</button>
+  </form>
+</section>
+<%- include('../partials/admin-foot') %>

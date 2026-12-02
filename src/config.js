@@ -97,6 +97,9 @@ export const config = {
     globalRedeemPerMinute: 120,
   },
   privacyPolicyVersion: '2026-11-v1',
+  /** Assistente da Central de Ajuda com IA (opcional). Sem chave, o assistente responde só com a busca na Wiki. */
+  anthropicApiKey: env.ANTHROPIC_API_KEY || '',
+  anthropicModel: env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
   /** Padrões da marca antes de configurá-la no painel (Marca). */
   brand: {
     name: env.BRAND_NAME || 'Sua Empresa',

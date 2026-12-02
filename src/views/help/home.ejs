@@ -1,0 +1,32 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Central de Ajuda</h1></div>
+<%- include('_nav') %>
+<p class="muted">Documentação viva do <%= brand.product_name %>: como cada tela funciona, tutoriais passo a passo, perguntas frequentes e um assistente que responde com base nesta documentação. O ícone <span class="help-btn help-btn--demo" aria-hidden="true">?</span> ao lado do título de cada tela abre a explicação daquela tela.</p>
+<div class="help-grid">
+  <% for (const c of cats) { if (!c.articles.length) continue; %>
+  <section class="panel help-cat">
+    <h2><a href="/admin/ajuda/categoria/<%= c.slug %>"><%= c.title %></a><% if (c.min_role === 'admin') { %> <span class="tag">admin</span><% } %></h2>
+    <% if (c.description) { %><p class="muted"><%= c.description %></p><% } %>
+    <ul class="help-list">
+      <% for (const a of c.articles.slice(0, 6)) { %><li><a href="/admin/ajuda/artigo/<%= a.slug %>"><%= a.title %></a><% if (a.tour_json) { %> <span class="tag tag--tour" title="Tem tour guiado">tour</span><% } %><% if (a.min_role === 'admin') { %> <span class="tag">admin</span><% } %></li><% } %>
+      <% if (c.articles.length > 6) { %><li><a href="/admin/ajuda/categoria/<%= c.slug %>" class="muted">ver todos (<%= c.articles.length %>)</a></li><% } %>
+    </ul>
+  </section>
+  <% } %>
+</div>
+<div class="grid-2">
+  <% if (tours.length) { %>
+  <section class="panel">
+    <h2>Tours guiados</h2>
+    <p class="muted">Orientações exibidas sobre a própria interface. Avance, volte, pule ou refaça quando quiser.</p>
+    <ul class="help-list"><% for (const t of tours) { %><li><a href="/admin/ajuda/artigo/<%= t.slug %>"><%= t.title %></a> · <button type="button" class="link" data-tour-start="<%= t.slug %>">Iniciar tour</button></li><% } %></ul>
+  </section>
+  <% } %>
+  <section class="panel">
+    <h2>Assistente</h2>
+    <p class="muted">Pergunte em linguagem natural ("como faço para cadastrar uma campanha?"). A resposta vem da própria documentação, com o artigo citado<%= aiEnabled ? ' (modo com IA ativo)' : '' %>.</p>
+    <a class="btn btn--sm" href="/admin/ajuda/assistente">Abrir o assistente</a>
+    <% if (popular.length) { %><h3 class="help-sub">Mais consultados</h3><ul class="help-list"><% for (const a of popular) { %><li><a href="/admin/ajuda/artigo/<%= a.slug %>"><%= a.title %></a></li><% } %></ul><% } %>
+  </section>
+</div>
+<%- include('../partials/admin-foot') %>

@@ -1,0 +1,34 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead">
+  <h1><%= a.title %><% if (a.status !== 'publicado') { %> <span class="tag">rascunho</span><% } %></h1>
+  <div class="pagehead__actions">
+    <% if (screenPath) { %><a class="btn btn--sm" href="<%= screenPath %>">Abrir esta tela</a><% } %>
+    <% if (a.tour) { %><button type="button" class="btn btn--sm btn--ghost" data-tour-start="<%= a.slug %>">Iniciar tour</button><% } %>
+    <% if (user.role === 'admin') { %><a class="btn btn--sm btn--ghost" href="/admin/ajuda/gerenciar/<%= a.id %>">Editar</a><% } %>
+  </div>
+</div>
+<%- include('_nav') %>
+<p class="muted help-crumb"><a href="/admin/ajuda">Central de Ajuda</a><% if (a.category_slug) { %> › <a href="/admin/ajuda/categoria/<%= a.category_slug %>"><%= a.category_title %></a><% } %> › <%= a.title %></p>
+<div class="help">
+  <aside class="help__toc panel">
+    <% if (a.toc.length > 1) { %><strong>Neste artigo</strong><% for (const t of a.toc) { %><a href="#<%= t.id %>" class="toc-d<%= t.depth %>"><%= t.text %></a><% } %><% } %>
+    <% if (rel.length) { %><strong class="help-sub">Relacionados</strong><% for (const x of rel) { %><a href="/admin/ajuda/artigo/<%= x.slug %>"><%= x.title %></a><% } %><% } %>
+  </aside>
+  <div class="help__body">
+    <article class="panel help-article">
+      <% if (a.summary) { %><p class="help-summary"><%= a.summary %></p><% } %>
+      <%- html %>
+      <footer class="help-article__foot">
+        <form method="post" action="/admin/ajuda/artigo/<%= a.slug %>/feedback" class="help-feedback">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <span>Este artigo ajudou?</span>
+          <button class="btn btn--sm btn--ghost" name="helpful" value="1" type="submit">Sim</button>
+          <button class="btn btn--sm btn--ghost" name="helpful" value="0" type="submit">Não</button>
+          <input name="comment" placeholder="Comentário (opcional)" maxlength="500">
+        </form>
+        <small class="muted">Atualizado em <%= util.fmtDate(a.updated_at) %> · versão <%= a.version %><%= a.edited ? ' (editado no painel)' : ' (de fábrica)' %> · visível para <%= ({leitura:'todos os perfis', operador:'operador e admin', admin:'somente admin'})[a.min_role] %></small>
+      </footer>
+    </article>
+  </div>
+</div>
+<%- include('../partials/admin-foot') %>

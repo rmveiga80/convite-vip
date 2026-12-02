@@ -1,0 +1,15 @@
+<div class="helpbar">
+  <form method="get" action="/admin/ajuda/busca" class="helpbar__search" role="search">
+    <input type="search" name="q" value="<%= typeof qs !== 'undefined' ? qs : '' %>" placeholder="Buscar na ajuda: reemitir, conversão, logotipo..." aria-label="Buscar na ajuda" autocomplete="off" data-help-typeahead>
+    <button class="btn btn--sm" type="submit">Buscar</button>
+    <div class="helpbar__suggest" hidden></div>
+  </form>
+  <nav class="helpbar__links" aria-label="Atalhos da ajuda">
+    <a href="/admin/ajuda">Início</a>
+    <a href="/admin/ajuda/categoria/primeiros-passos">Primeiros passos</a>
+    <a href="/admin/ajuda/categoria/tutoriais">Tutoriais</a>
+    <a href="/admin/ajuda/categoria/faq">FAQ</a>
+    <a href="/admin/ajuda/assistente">Assistente</a>
+    <% if (user.role === 'admin') { %><a href="/admin/ajuda/gerenciar" class="helpbar__manage">Gerenciar</a><% } %>
+  </nav>
+</div>

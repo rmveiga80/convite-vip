@@ -1,0 +1,61 @@
+<%- include('../partials/admin-head') %>
+<% const isNew = !a.id; %>
+<div class="pagehead">
+  <h1><%= isNew ? 'Novo artigo' : 'Editar artigo' %></h1>
+  <div class="pagehead__actions">
+    <% if (!isNew) { %><a class="btn btn--sm btn--ghost" href="/admin/ajuda/artigo/<%= a.slug %>">Ver artigo</a><% } %>
+    <a class="btn btn--sm btn--ghost" href="/admin/ajuda/gerenciar">Voltar</a>
+  </div>
+</div>
+<form method="post" action="<%= isNew ? '/admin/ajuda/gerenciar/novo' : '/admin/ajuda/gerenciar/' + a.id %>" class="form form--grid panel" id="help-editor" data-csrf="<%= csrf %>">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="span-2">Título <input name="title" value="<%= a.title || '' %>" required maxlength="160"><% if (errors.title) { %><em class="err"><%= errors.title %></em><% } %></label>
+  <label>Identificador (URL) <input name="slug" value="<%= a.slug || '' %>" maxlength="100" placeholder="gerado a partir do título"><% if (errors.slug) { %><em class="err"><%= errors.slug %></em><% } %></label>
+  <label>Categoria <select name="category_id"><option value="">Sem categoria</option><% for (const c of cats) { %><option value="<%= c.id %>" <%= String(a.category_id) === String(c.id) ? 'selected' : '' %>><%= c.title %></option><% } %></select></label>
+  <label class="span-2">Resumo <input name="summary" value="<%= a.summary || '' %>" maxlength="400" placeholder="Uma frase que aparece nas listas e na busca"></label>
+  <label>Status <select name="status"><option value="rascunho" <%= a.status === 'rascunho' ? 'selected' : '' %>>Rascunho (não aparece)</option><option value="publicado" <%= a.status === 'publicado' ? 'selected' : '' %>>Publicado</option></select></label>
+  <label>Visível para <select name="min_role"><option value="leitura" <%= a.min_role === 'leitura' ? 'selected' : '' %>>todos os perfis</option><option value="operador" <%= a.min_role === 'operador' ? 'selected' : '' %>>operador e admin</option><option value="admin" <%= a.min_role === 'admin' ? 'selected' : '' %>>somente admin</option></select></label>
+  <label>Tela (ajuda contextual) <select name="screen_key"><option value="">Nenhuma</option><% for (const s of SCREENS) { %><option value="<%= s.key %>" <%= a.screen_key === s.key ? 'selected' : '' %>><%= s.label %> (<%= s.key %>)</option><% } %></select><small>O artigo abre no ícone "?" dessa tela.</small></label>
+  <label>Ordem <input type="number" name="sort_order" value="<%= a.sort_order ?? 100 %>"></label>
+  <label class="span-2">Palavras-chave e sinônimos (separados por vírgula) <input name="keywords" value="<%= a.keywords || '' %>" maxlength="500"></label>
+  <div class="span-2 editor">
+    <div class="editor__bar">
+      <span class="muted">Conteúdo em Markdown:</span>
+      <button type="button" class="link" data-md="**texto**">negrito</button>
+      <button type="button" class="link" data-md="## Título">título</button>
+      <button type="button" class="link" data-md="- item">lista</button>
+      <button type="button" class="link" data-md="1. passo">passos</button>
+      <button type="button" class="link" data-md="[texto](/admin/ajuda/artigo/slug)">link</button>
+      <button type="button" class="link" data-md="| Coluna | Coluna |&#10;|---|---|&#10;| a | b |">tabela</button>
+      <button type="button" class="link" data-md="!video(https://www.youtube.com/watch?v=ID)">vídeo</button>
+      <label class="link editor__upload">imagem <input type="file" id="help-image" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden></label>
+      <button type="button" class="link" id="help-preview-btn">pré-visualizar</button>
+      <span id="help-editor-status" class="muted"></span>
+    </div>
+    <textarea name="body_md" id="help-body" rows="22" required><%= a.body_md || '' %></textarea>
+    <% if (errors.body_md) { %><em class="err"><%= errors.body_md %></em><% } %>
+    <small class="muted">Use <code>{marca}</code> e <code>{produto}</code> para o nome da empresa e do painel. Imagens até 400 KB. HTML não é interpretado.</small>
+    <div class="panel help-article" id="help-preview" hidden></div>
+  </div>
+  <label class="span-2">Tour guiado (JSON, opcional) <textarea name="tour_json" rows="5" placeholder='{"page": "/admin", "steps": [{"selector": ".kpis", "title": "Indicadores", "text": "..."}]}'><%= a.tour_json || '' %></textarea><small>page: tela onde o tour começa; steps: seletor CSS do elemento, título e texto de cada passo.</small><% if (errors.tour_json) { %><em class="err"><%= errors.tour_json %></em><% } %></label>
+  <div class="span-2"><button class="btn" type="submit"><%= isNew ? 'Criar artigo' : 'Salvar' %></button></div>
+</form>
+<% if (!isNew) { %>
+<div class="grid-2">
+  <section class="panel">
+    <h2>Versões anteriores</h2>
+    <% if (!versions.length) { %><p class="muted">Nenhuma edição ainda.</p><% } else { %>
+    <table class="table table--compact"><thead><tr><th>Versão</th><th>Título</th><th>Por</th><th>Quando</th><th></th></tr></thead><tbody>
+      <% for (const v of versions) { %><tr><td><%= v.version %></td><td><%= v.title %></td><td><%= v.updated_by_label || 'fábrica' %></td><td><%= util.fmtDate(v.created_at) %></td>
+        <td><a href="/admin/ajuda/gerenciar/<%= a.id %>/versoes/<%= v.version %>">ver</a> · <form method="post" action="/admin/ajuda/gerenciar/<%= a.id %>/versoes/<%= v.version %>/restaurar" class="inline-form" data-confirm="Restaurar a versão <%= v.version %>? A atual fica guardada no histórico."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link" type="submit">restaurar</button></form></td></tr><% } %>
+    </tbody></table>
+    <% } %>
+  </section>
+  <section class="panel">
+    <h2>Operações</h2>
+    <% if (hasFactory) { %><form method="post" action="/admin/ajuda/gerenciar/<%= a.id %>/fabrica" class="inline-form" data-confirm="Substituir o conteúdo atual pela versão de fábrica? A atual fica no histórico."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--sm btn--ghost" type="submit">Restaurar versão de fábrica</button></form><p class="muted">Este artigo existe no repositório; a versão de fábrica é atualizada junto com o software.</p><% } else { %><p class="muted">Artigo criado no painel (sem versão de fábrica).</p><% } %>
+    <form method="post" action="/admin/ajuda/gerenciar/<%= a.id %>/excluir" class="inline-form" data-confirm="Excluir este artigo e seu histórico?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--sm btn--danger" type="submit">Excluir artigo</button></form>
+  </section>
+</div>
+<% } %>
+<%- include('../partials/admin-foot') %>

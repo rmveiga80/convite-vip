@@ -1,0 +1,17 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1><%= cat.title %><% if (cat.min_role === 'admin') { %> <span class="tag">admin</span><% } %></h1></div>
+<%- include('_nav') %>
+<% if (cat.description) { %><p class="muted"><%= cat.description %></p><% } %>
+<div class="help">
+  <nav class="help__toc panel" aria-label="Categorias"><strong>Categorias</strong><% for (const c of cats) { %><a href="/admin/ajuda/categoria/<%= c.slug %>" class="<%= c.id === cat.id ? 'is-active' : '' %>"><%= c.title %></a><% } %></nav>
+  <div class="help__body">
+    <% if (!cat.articles.length) { %><section class="panel"><p class="muted">Nenhum artigo publicado nesta categoria.</p></section><% } %>
+    <% for (const a of cat.articles) { %>
+    <article class="panel help-result">
+      <h2><a href="/admin/ajuda/artigo/<%= a.slug %>"><%= a.title %></a><% if (a.tour_json) { %> <span class="tag tag--tour">tour</span><% } %><% if (a.min_role === 'admin') { %> <span class="tag">admin</span><% } %></h2>
+      <% if (a.summary) { %><p class="muted"><%= a.summary %></p><% } %>
+    </article>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/admin-foot') %>

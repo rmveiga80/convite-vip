@@ -370,12 +370,97 @@ test('campanha: quiz JSON para a IA e validação das respostas preenchem o form
   // a página Marca aponta para a landing da empresa ativa
   const marca = await (await fetch(base + '/admin/marca', { headers: { cookie } })).text();
   assert.ok(marca.includes('href="/c/teste"'));
-  // ajuda no menu principal, com todos os itens
-  const ajuda = await (await fetch(base + '/admin/ajuda', { headers: { cookie } })).text();
-  for (const id of ['fluxo', 'painel', 'campanhas', 'lotes', 'convites', 'convidados', 'usuarios', 'empresas', 'marca', 'auditoria', 'ia', 'situacoes', 'perfis']) assert.ok(ajuda.includes(`id="${id}"`), id);
-  assert.ok(ajuda.includes('href="/admin/ajuda"') && marca.includes('href="/admin/ajuda"'));
-  const leitura = await login('leitura@test.local');
+  assert.ok(marca.includes('href="/admin/ajuda"'));
+});
+test('central de ajuda: wiki, busca, contextual, feedback, assistente, permissões e gerenciamento', async () => {
+  const cookie = await login();
+  const sel = await (await fetch(base + '/admin/empresa', { headers: { cookie } })).text();
+  await post('/admin/empresa', { _csrf: sel.match(/name="_csrf" value="([^"]+)"/)[1], company_id: companyId, next: '/admin' }, { cookie });
+  const home = await (await fetch(base + '/admin/ajuda', { headers: { cookie } })).text();
+  assert.ok(home.includes('Central de Ajuda') && home.includes('/admin/ajuda/categoria/primeiros-passos') && home.includes('data-tour-start='));
+  const csrf = home.match(/data-csrf="([^"]+)"/)[1];
+  // menu permanente e ícone contextual (chave da tela no body)
+  const painel = await (await fetch(base + '/admin', { headers: { cookie } })).text();
+  assert.ok(painel.includes('>Central de Ajuda</a>') && painel.includes('data-help-key="painel"') && painel.includes('id="help-panel"') && painel.includes('id="assist-fab"'));
+  const form = await (await fetch(base + '/admin/campanhas/nova', { headers: { cookie } })).text();
+  assert.ok(form.includes('data-help-key="campanhas.form"'));
+  // artigo, categoria e busca por sinônimo
+  const art = await (await fetch(base + '/admin/ajuda/artigo/campanha-formulario', { headers: { cookie } })).text();
+  assert.ok(art.includes('Identificador (URL)') && art.includes('Abrir esta tela') && art.includes('Iniciar tour') && art.includes('{marca}') === false);
+  assert.equal((await fetch(base + '/admin/ajuda/categoria/tutoriais', { headers: { cookie } })).status, 200);
+  const busca = await (await fetch(base + '/admin/ajuda/busca?q=cupom+perdido', { headers: { cookie } })).text();
+  assert.ok(busca.includes('tutorial-reemitir-codigo'), 'sinônimo cupom/perdido deve achar reemissão');
+  const api = await (await fetch(base + '/admin/ajuda/api/busca?q=logo', { headers: { cookie } })).json();
+  assert.ok(api.some((a) => a.slug === 'marca'));
+  // ajuda contextual por tela
+  const tela = await (await fetch(base + '/admin/ajuda/api/tela/convites.detalhe', { headers: { cookie } })).json();
+  assert.equal(tela.found, true); assert.equal(tela.slug, 'convite-detalhe'); assert.ok(tela.html.includes('Reemitir'));
+  const tour = await (await fetch(base + '/admin/ajuda/api/tour/tour-do-painel', { headers: { cookie } })).json();
+  assert.ok(tour.tour.steps.length >= 3);
+  // cobertura: toda tela registrada tem artigo de fábrica publicado
+  const { coverage, SCREENS } = await import('../src/lib/help.js');
+  const cov = await coverage();
+  assert.deepEqual(cov.missing.map((s) => s.key), [], 'telas sem artigo: ' + cov.missing.map((s) => s.key).join(','));
+  assert.equal(SCREENS.length, cov.screens.length);
+  // feedback
+  const fb = await post('/admin/ajuda/artigo/painel/feedback', { _csrf: csrf, helpful: '0', comment: 'faltou exemplo' }, { cookie });
+  assert.equal(fb.status, 302);
+  assert.equal((await q.get('SELECT COUNT(*) AS n FROM help_feedback')).n, 1);
+  // assistente (modo wiki) responde com artigo e tela
+  const ans = await (await post('/admin/ajuda/assistente', { _csrf: csrf, q: 'Como faço para cadastrar uma nova campanha?', history: '[]' }, { cookie })).json();
+  assert.equal(ans.found, true); assert.equal(ans.mode, 'wiki');
+  assert.ok(ans.articles[0].url.startsWith('/admin/ajuda/artigo/') && ans.html.includes('Fonte:'));
+  const none = await (await post('/admin/ajuda/assistente', { _csrf: csrf, q: 'xyzzyqwv plorp', history: '[]' }, { cookie })).json();
+  assert.equal(none.found, false);
+  assert.equal((await q.get("SELECT COUNT(*) AS n FROM help_questions WHERE answered = 0")).n, 1);
+  // permissões: leitura não vê artigo admin, nem gerencia; mas acessa a central
+  const leitura = await login('leitura2@test.local'); // renomeado em teste anterior
+  assert.ok(leitura, 'login leitura');
   assert.equal((await fetch(base + '/admin/ajuda', { headers: { cookie: leitura } })).status, 200);
+  assert.equal((await fetch(base + '/admin/ajuda/artigo/usuarios', { headers: { cookie: leitura } })).status, 404);
+  assert.equal((await fetch(base + '/admin/ajuda/gerenciar', { headers: { cookie: leitura } })).status, 403);
+  const buscaL = await (await fetch(base + '/admin/ajuda/api/busca?q=usuarios', { headers: { cookie: leitura } })).json();
+  assert.ok(!buscaL.some((a) => a.slug === 'usuarios'));
+  // gerenciamento: criar, editar (versão), restaurar versão, restaurar fábrica, imagem, categorias, cobertura
+  for (const p of ['/admin/ajuda/gerenciar', '/admin/ajuda/gerenciar/novo', '/admin/ajuda/gerenciar/categorias', '/admin/ajuda/gerenciar/cobertura', '/admin/ajuda/assistente']) assert.equal((await fetch(base + p, { headers: { cookie } })).status, 200, p);
+  const novo = await post('/admin/ajuda/gerenciar/novo', { _csrf: csrf, title: 'Artigo da equipe', summary: 'Teste', body_md: '# Olá\n\nTexto com <b>html</b> e {marca}.', status: 'publicado', min_role: 'leitura', keywords: 'equipe, interno' }, { cookie });
+  assert.equal(novo.status, 302);
+  const created = await q.get("SELECT * FROM help_articles WHERE slug = 'artigo-da-equipe'");
+  assert.ok(created && created.edited === 1 && created.body_html.includes('&lt;b&gt;'));
+  const page = await (await fetch(base + '/admin/ajuda/artigo/artigo-da-equipe', { headers: { cookie } })).text();
+  assert.ok(page.includes('Empresa Teste') || page.includes('Texto com'));
+  const edit = await post(`/admin/ajuda/gerenciar/${created.id}`, { _csrf: csrf, title: 'Artigo da equipe v2', slug: 'artigo-da-equipe', body_md: 'Novo texto', status: 'publicado', min_role: 'operador', tour_json: '{"page":"/admin","steps":[{"selector":".kpis","title":"x","text":"y"}]}' }, { cookie });
+  assert.equal(edit.status, 302);
+  const v2 = await q.get("SELECT * FROM help_articles WHERE id = ?", created.id);
+  assert.equal(v2.version, 2); assert.ok(v2.tour_json.includes('.kpis'));
+  assert.equal((await q.get('SELECT COUNT(*) AS n FROM help_article_versions WHERE article_id = ?', created.id)).n, 1);
+  const bad = await post(`/admin/ajuda/gerenciar/${created.id}`, { _csrf: csrf, title: 'x', body_md: '', tour_json: '{bad' }, { cookie });
+  assert.equal(bad.status, 422);
+  await post(`/admin/ajuda/gerenciar/${created.id}/versoes/1/restaurar`, { _csrf: csrf }, { cookie });
+  assert.equal((await q.get('SELECT title FROM help_articles WHERE id = ?', created.id)).title, 'Artigo da equipe');
+  // artigo de fábrica editado não é sobrescrito pela reimportação; "restaurar fábrica" volta
+  const fab = await q.get("SELECT id FROM help_articles WHERE slug = 'glossario'");
+  await post(`/admin/ajuda/gerenciar/${fab.id}`, { _csrf: csrf, title: 'Glossário editado', slug: 'glossario', body_md: 'editado', status: 'publicado', min_role: 'leitura' }, { cookie });
+  await post('/admin/ajuda/gerenciar/reimportar', { _csrf: csrf }, { cookie });
+  assert.equal((await q.get('SELECT title FROM help_articles WHERE id = ?', fab.id)).title, 'Glossário editado');
+  await post(`/admin/ajuda/gerenciar/${fab.id}/fabrica`, { _csrf: csrf }, { cookie });
+  assert.equal((await q.get('SELECT title, edited FROM help_articles WHERE id = ?', fab.id)).title, 'Glossário');
+  // imagem (data URL) e arquivo servido
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const img = await (await post('/admin/ajuda/gerenciar/imagem', { _csrf: csrf, data: png, name: 'pixel' }, { cookie })).json();
+  assert.ok(img.ok && img.markdown.startsWith('![pixel](/admin/ajuda/arquivo/'));
+  const file = await fetch(base + img.url, { headers: { cookie } });
+  assert.equal(file.status, 200); assert.equal(file.headers.get('content-type'), 'image/png');
+  assert.equal((await fetch(base + img.url, { redirect: 'manual' })).status, 302); // exige sessão
+  const big = await post('/admin/ajuda/gerenciar/imagem', { _csrf: csrf, data: 'data:image/png;base64,' + 'A'.repeat(600 * 1024), name: 'grande' }, { cookie });
+  assert.equal(big.status, 400);
+  // categorias
+  const cat = await post('/admin/ajuda/gerenciar/categorias', { _csrf: csrf, title: 'Dicas da equipe', sort_order: '55' }, { cookie });
+  assert.equal(cat.status, 302);
+  assert.ok(await q.get("SELECT 1 AS x FROM help_categories WHERE slug = 'dicas-da-equipe'"));
+  // exclusão
+  await post(`/admin/ajuda/gerenciar/${created.id}/excluir`, { _csrf: csrf }, { cookie });
+  assert.equal((await fetch(base + '/admin/ajuda/artigo/artigo-da-equipe', { headers: { cookie } })).status, 404);
 });
 test('rate limit de login', async () => {
   let last;

@@ -1,0 +1,16 @@
+<%- include('../partials/admin-head') %>
+<div class="pagehead"><h1>Busca na ajuda</h1></div>
+<%- include('_nav') %>
+<% if (!qs) { %><p class="muted">Digite o que procura.</p><% } else if (!results.length) { %>
+<section class="panel"><p>Nenhum artigo encontrado para <b><%= qs %></b>. Tente o nome da tela ou do botão, ou pergunte ao <a href="/admin/ajuda/assistente?q=<%= encodeURIComponent(qs) %>">assistente</a>.</p></section>
+<% } else { %>
+<p class="muted"><%= results.length %> resultado(s) para <b><%= qs %></b>, por relevância.</p>
+<% for (const r of results) { %>
+<article class="panel help-result">
+  <h2><a href="/admin/ajuda/artigo/<%= r.article.slug %>"><%= r.article.title %></a><% if (r.article.min_role === 'admin') { %> <span class="tag">admin</span><% } %></h2>
+  <p class="muted"><%= r.article.category_title || '' %><% if (r.article.summary) { %> · <%= r.article.summary %><% } %></p>
+  <p><%- r.snippet %></p>
+</article>
+<% } %>
+<% } %>
+<%- include('../partials/admin-foot') %>
