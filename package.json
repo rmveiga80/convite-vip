@@ -15,7 +15,8 @@
     "invite": "node scripts/gen-invite.js",
     "backup": "node scripts/backup.js",
     "test": "node --test \"tests/**/*.test.js\"",
-    "build": "echo build"
+    "build": "echo build",
+    "manual": "node scripts/gen-manual.js"
   },
   "dependencies": {
     "ejs": "^3.1.10",

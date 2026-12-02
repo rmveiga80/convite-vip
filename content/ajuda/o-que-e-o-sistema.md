@@ -1,5 +1,5 @@
 ---
-title: O que é o {produto}
+title: O que é o sistema
 summary: Plataforma de convites VIP com código individual, resgate pelo convidado e acompanhamento no painel.
 category: apresentacao
 order: 10

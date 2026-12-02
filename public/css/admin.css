@@ -257,3 +257,4 @@ body.admin--login { min-height: 100vh; display: grid; place-items: center; backg
 #help-body { width: 100%; font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
 #help-preview { margin-top: 10px; }
 @media (max-width: 860px) { .help-panel { width: 100vw; } .assist-box { right: 8px; left: 8px; width: auto; } }
+.help-panel[hidden], .assist-box[hidden], .tour-mask[hidden], .tour-box[hidden], .assist-fab[hidden], .helpbar__suggest[hidden], #help-preview[hidden] { display: none !important; }

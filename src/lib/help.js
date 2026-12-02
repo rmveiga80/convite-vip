@@ -272,12 +272,26 @@ export function highlight(text, terms) {
 /** Parágrafo do artigo que melhor responde à pergunta (para o assistente). */
 export function bestParagraph(article, query) {
   const terms = tokenize(query, { expand: true });
-  const paras = String(article.body_md).split(/\n\s*\n/).map((p) => p.replace(/^#+\s*/, '').trim()).filter((p) => p.length > 30);
+  const qn = normalize(query);
+  const wantsReason = /\b(por que|porque|nao consigo|nao posso|nao aparece|nao funciona|erro|bloquea|restri|permit)/.test(qn);
+  const wantsHow = /\b(como|onde|passo|tutorial|fazer|cadastrar|criar|gerar)\b/.test(qn);
+  const blocks = String(article.body_md).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const paras = [];
+  for (let i = 0; i < blocks.length; i++) {
+    if (/^#+\s/.test(blocks[i]) && blocks[i + 1] && !/^#+\s/.test(blocks[i + 1])) { paras.push(blocks[i].replace(/^#+\s*/, '') + '\n' + blocks[i + 1]); i++; } // título + parágrafo seguinte
+    else paras.push(blocks[i].replace(/^#+\s*/, ''));
+  }
+  const usable = paras.filter((p) => p.length > 30 && !/^veja tamb/i.test(p));
   let best = null, bestScore = 0;
-  for (const p of paras) {
+  for (const p of usable) {
     const toks = tokenize(p);
-    let s = 0;
-    for (const t of terms) if (toks.includes(t)) s += 1;
+    let hits = 0;
+    for (const t of terms) { const n = toks.filter((x) => x === t || (t.length >= 5 && x.startsWith(t))).length; if (n) hits += Math.min(n, 3); }
+    if (!hits) continue;
+    let s = hits / Math.log(4 + toks.length); // densidade: parágrafos curtos e relevantes vencem os longos
+    const pn = normalize(p);
+    if (wantsReason && /(restri|nao e possivel|nao pode|nao aceita|bloque|so pode|somente|apenas)/.test(pn)) s *= 1.8;
+    if (wantsHow && /^\d+\.\s/m.test(p)) s *= 2.2;
     if (s > bestScore) { bestScore = s; best = p; }
   }
   return best;
